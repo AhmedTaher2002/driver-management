@@ -1,10 +1,13 @@
 /**
- * Seeds the local D1 database with the same two-owner sample the tests use, so
- * `wrangler dev` has something to answer with. Local only: never run against a
- * remote database.
+ * Seeds D1 with the same two-owner sample the tests use, so `wrangler dev` (or a
+ * fresh deployment) has something to answer with.
  *
  *   npm run migrate:local
  *   npm run seed:local
+ *
+ * Against a deployed database, pass --remote explicitly (npm run seed:remote).
+ * It writes the demo owners, drivers, vehicles, trips and the five demo logins
+ * into that database, so only run it on a database you mean to fill.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -118,15 +121,18 @@ INSERT INTO statement_settlement_events (id, owner_id, settlement_id, action, no
 `);
 
 const file = join(mkdtempSync(join(tmpdir(), 'fleet-seed-')), 'seed.sql');
-writeFileSync(file, lines.join('\n'), 'utf8');
+// INSERT OR IGNORE so the same seed can be applied again without duplicating rows
+writeFileSync(file, lines.join('\n').replaceAll('INSERT INTO', 'INSERT OR IGNORE INTO'), 'utf8');
+
+const remote = process.argv.includes('--remote');
 
 execFileSync(
   'npx',
-  ['wrangler', 'd1', 'execute', 'fleet', '--local', `--file=${file}`],
+  ['wrangler', 'd1', 'execute', 'fleet', remote ? '--remote' : '--local', `--file=${file}`],
   { stdio: 'inherit' },
 );
 
-console.log('\nSeeded local D1. Logins (password 1234):');
+console.log(remote ? '\nSeeded the deployed D1. Logins (password 1234):' : '\nSeeded local D1. Logins (password 1234):');
 for (const account of accounts) {
   console.log(`  ${account.role.padEnd(12)} ${account.email ?? account.phone}`);
 }

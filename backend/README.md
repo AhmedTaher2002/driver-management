@@ -11,6 +11,39 @@ Two slices so far: schema, auth and server-side tenant scoping; then sync (push 
 outbox, pull a change feed). Nothing is deployed yet; everything runs locally with
 `wrangler dev` and a local D1 file.
 
+## Deploy on Cloudflare (Workers Builds)
+
+The Worker is this folder. When the repository is connected to a Worker with
+Workers Builds, the build has to run inside `backend/`, not at the repo root, and
+the deploy command has to point at the Wrangler config here:
+
+| Setting (Worker -> Settings -> Build) | Value |
+| --- | --- |
+| Root directory | `backend` |
+| Deploy command | `npx wrangler deploy` |
+| Build command | `npx wrangler d1 migrations apply fleet-db --remote` |
+| Production branch | `main` |
+
+Before the first deploy, on the account:
+
+1. Create the D1 database `fleet-db`, then copy its id into `database_id` in
+   `wrangler.toml` (the placeholder id binds to nothing and the Worker answers
+   500 on every database call).
+2. Create the R2 bucket `fleet-attachments`.
+
+The build command applies `migrations/*.sql` to the deployed database on every
+build; Wrangler tracks which migrations already ran, so repeats are no-ops. It
+needs an API token with D1: Edit. If the build token only covers Workers, leave
+the build command empty and run it once from this folder:
+
+```bash
+npx wrangler d1 migrations apply fleet-db --remote
+npm run seed:remote   # optional: the demo owners, drivers, cars and logins below
+```
+
+`seed:remote` uses `INSERT OR IGNORE`, so running it twice does not duplicate
+rows.
+
 ## Run it locally
 
 ```bash

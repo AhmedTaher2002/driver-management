@@ -1,17 +1,17 @@
-name = "fleet-api"
+name = "driver-management"
 main = "src/index.js"
 compatibility_date = "2025-11-01"
 
-# D1 (SQLite). The id is a placeholder until the account's database exists;
-# local development and the tests never use it.
+# D1 (SQLite). Local development and the tests never need this id; the deployed
+# Worker does. The id comes from the dashboard when the database is created, and
+# it is the only value here that has to be copied by hand.
 [[d1_databases]]
 binding = "DB"
-database_name = "fleet"
+database_name = "fleet-db"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 
-# Photos. Created on the account when the database is created; local
-# development uses wrangler's local R2 directory.
+# Photos. The bucket has to exist on the account before a deploy that binds it.
 [[r2_buckets]]
 binding = "BUCKET"
 bucket_name = "fleet-attachments"
