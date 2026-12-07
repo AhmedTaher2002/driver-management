@@ -1,6 +1,26 @@
 import '../../database/app_database.dart';
 import '../../domain/enums.dart';
 
+/// الشهور الميلادية بالعربي، من يناير لديسمبر.
+const List<String> arabicMonths = [
+  'يناير',
+  'فبراير',
+  'مارس',
+  'أبريل',
+  'مايو',
+  'يونيو',
+  'يوليو',
+  'أغسطس',
+  'سبتمبر',
+  'أكتوبر',
+  'نوفمبر',
+  'ديسمبر',
+];
+
+/// «ديسمبر 2026»: الشهر زي ما الواجهة العربية بتكتبه، مش `2026-12`.
+String monthLabel(DateTime month) =>
+    '${arabicMonths[month.month - 1]} ${month.year}';
+
 /// One car's month: what its approved trips earned, what the car cost, and what
 /// the drivers' commission takes out of it.
 ///
@@ -17,6 +37,8 @@ class VehicleIncomeReport {
     required this.expensesMinor,
     required this.pendingExpensesMinor,
     required this.currency,
+    this.trips = const [],
+    this.expenses = const [],
   });
 
   final String vehicleId;
@@ -39,8 +61,24 @@ class VehicleIncomeReport {
   final int pendingExpensesMinor;
   final String currency;
 
+  /// The month's approved trips, oldest first, so the screen can list them.
+  final List<Trip> trips;
+
+  /// Every expense charged to the car in the month, approved or not, so the
+  /// screen can list what is still waiting.
+  final List<Expense> expenses;
+
   /// What the car left for its owner: revenue − expenses − commissions.
   int get netMinor => revenueMinor - expensesMinor - commissionMinor;
+
+  /// How many expenses are still waiting for approval.
+  int get pendingExpenseCount => expenses
+      .where((expense) => expense.approvalStatus == ApprovalStatus.pending)
+      .length;
+
+  /// The drivers whose trips made this month's revenue.
+  int get driverCount =>
+      trips.map((trip) => trip.driverId).whereType<String>().toSet().length;
 
   static VehicleIncomeReport build({
     required String vehicleId,
@@ -66,13 +104,15 @@ class VehicleIncomeReport {
               trip.status == TripStatus.approved &&
               inMonth(trip.startTime),
         )
-        .toList();
+        .toList()
+      ..sort((a, b) => a.startTime.compareTo(b.startTime));
     final monthExpenses = expenses
         .where(
           (expense) =>
               expense.vehicleId == vehicleId && inMonth(expense.expenseDate),
         )
-        .toList();
+        .toList()
+      ..sort((a, b) => a.expenseDate.compareTo(b.expenseDate));
     final approved = monthExpenses.where(
       (expense) => expense.approvalStatus == ApprovalStatus.approved,
     );
@@ -102,6 +142,8 @@ class VehicleIncomeReport {
         (sum, expense) => sum + expense.amountMinor,
       ),
       currency: currency,
+      trips: monthTrips,
+      expenses: monthExpenses,
     );
   }
 }

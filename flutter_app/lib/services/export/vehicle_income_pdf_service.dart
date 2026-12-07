@@ -140,6 +140,3 @@ class VehicleIncomePdfService {
   }
 }
 
-/// `2026-12`, the month a report covers.
-String monthLabel(DateTime month) =>
-    '${month.year}-${month.month.toString().padLeft(2, '0')}';
