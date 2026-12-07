@@ -52,3 +52,14 @@ flutter run
 - Demo data only: the web demo has no server and no API.
 - The web demo keeps the demo session in `localStorage` (demo only).
 - Money is stored as integer minor units; the ledger is append-only.
+
+## Builds (every push to main)
+
+| Platform | Workflow | Latest artifact |
+| --- | --- | --- |
+| Android (debug APK) | [![Build debug APK](https://github.com/AhmedTaher2002/driver-management/actions/workflows/build-apk.yml/badge.svg)](https://github.com/AhmedTaher2002/driver-management/actions/workflows/build-apk.yml) | [app-debug.apk](https://github.com/AhmedTaher2002/driver-management/releases/download/apk-debug-latest/app-debug.apk) |
+| iOS (unsigned IPA) | [![Build unsigned IPA](https://github.com/AhmedTaher2002/driver-management/actions/workflows/build-ipa.yml/badge.svg)](https://github.com/AhmedTaher2002/driver-management/actions/workflows/build-ipa.yml) | [app-unsigned.ipa](https://github.com/AhmedTaher2002/driver-management/releases/download/ipa-unsigned-latest/app-unsigned.ipa) |
+
+Both are testing builds, not store releases. The Android APK is a debug build;
+the iOS IPA is unsigned and has to be signed on the way in by Sideloadly with a
+free Apple ID, which expires after 7 days (reinstall to renew).

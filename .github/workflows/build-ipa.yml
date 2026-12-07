@@ -1,0 +1,48 @@
+name: Build unsigned IPA (iOS)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.2'
+          cache: true
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+      - name: Package unsigned .ipa
+        run: |
+          set -e
+          cd build/ios/iphoneos
+          rm -rf Payload app-unsigned.ipa
+          mkdir Payload
+          cp -R Runner.app Payload/
+          zip -qry app-unsigned.ipa Payload
+          ls -lh app-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fleet-app-unsigned-ipa
+          path: flutter_app/build/ios/iphoneos/app-unsigned.ipa
+          if-no-files-found: error
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ipa-unsigned-latest
+          name: Fleet app - unsigned IPA (latest)
+          body: |
+            Unsigned iOS build of the fleet app, for sideloading only (Sideloadly + a free Apple ID).
+            Not signed, not store-ready, expires after 7 days on a free Apple ID.
+          files: flutter_app/build/ios/iphoneos/app-unsigned.ipa
+          fail_on_unmatched_files: true
