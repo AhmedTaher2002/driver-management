@@ -1,0 +1,14 @@
+{
+  "name": "fleet-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "test": "node --test test/*.test.mjs",
+    "migrate:local": "wrangler d1 migrations apply fleet --local",
+    "seed:local": "node scripts/seed-local.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.1"
+  }
+}

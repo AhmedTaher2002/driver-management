@@ -1,0 +1,15 @@
+name = "fleet-api"
+main = "src/index.js"
+compatibility_date = "2025-11-01"
+
+# D1 (SQLite). The id is a placeholder until the account's database exists;
+# local development and the tests never use it.
+[[d1_databases]]
+binding = "DB"
+database_name = "fleet"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[vars]
+SESSION_TTL_HOURS = "720"
+PBKDF2_ITERATIONS = "120000"
