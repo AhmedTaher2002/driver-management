@@ -11,7 +11,7 @@ import '../../domain/enums.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/p2p/transport/lan_signaling.dart';
 import '../../services/p2p/transport/sync_session.dart';
-import '../../services/server_sync/server_sync_controller.dart';
+import '../../services/server_sync/server_sync_api.dart';
 import 'server_sync_status_line.dart';
 
 class SyncScreen extends ConsumerStatefulWidget {
@@ -219,8 +219,11 @@ class _ServerSyncCard extends ConsumerStatefulWidget {
 class _ServerSyncCardState extends ConsumerState<_ServerSyncCard> {
   final _address = TextEditingController();
   final _token = TextEditingController();
+  final _identifier = TextEditingController();
+  final _password = TextEditingController();
   bool _loaded = false;
   bool _saving = false;
+  bool _loggingIn = false;
 
   @override
   void initState() {
@@ -254,10 +257,48 @@ class _ServerSyncCardState extends ConsumerState<_ServerSyncCard> {
     ).showSnackBar(SnackBar(content: Text(l10n.t('serverSave'))));
   }
 
+  /// Signs this device in against the server and keeps only the token.
+  Future<void> _login() async {
+    final l10n = AppLocalizations.of(context);
+    final baseUrl = _address.text.trim();
+    if (baseUrl.isEmpty) return;
+    setState(() => _loggingIn = true);
+    try {
+      final body = await ServerSyncApi.login(
+        baseUrl: baseUrl,
+        identifier: _identifier.text.trim(),
+        password: _password.text,
+      );
+      final token = (body['token'] as String?)?.trim() ?? '';
+      if (token.isEmpty) {
+        throw ServerSyncException('the server sent no token');
+      }
+      final settings = ref.read(settingsRepositoryProvider);
+      await settings.set(SettingsKeys.serverSyncBaseUrl, baseUrl);
+      await settings.set(SettingsKeys.serverSyncToken, token);
+      if (!mounted) return;
+      _token.text = token;
+      _password.clear();
+      ref.invalidate(serverSyncConfigProvider);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.t('serverLoginOk'))));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${l10n.t('serverLoginFailed')}: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _loggingIn = false);
+    }
+  }
+
   @override
   void dispose() {
     _address.dispose();
     _token.dispose();
+    _identifier.dispose();
+    _password.dispose();
     super.dispose();
   }
 
@@ -283,7 +324,36 @@ class _ServerSyncCardState extends ConsumerState<_ServerSyncCard> {
                   hintText: 'https://fleet-api.example.workers.dev',
                 ),
               ),
+              const SizedBox(height: 14),
+              Text(
+                l10n.t('serverLoginTitle'),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
               const SizedBox(height: 8),
+              TextField(
+                controller: _identifier,
+                keyboardType: TextInputType.emailAddress,
+                decoration: InputDecoration(
+                  labelText: l10n.t('serverIdentifier'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _password,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: l10n.t('serverPassword'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: OutlinedButton(
+                  onPressed: _loggingIn ? null : _login,
+                  child: Text(l10n.t('serverLogin')),
+                ),
+              ),
+              const SizedBox(height: 14),
               TextField(
                 controller: _token,
                 obscureText: true,

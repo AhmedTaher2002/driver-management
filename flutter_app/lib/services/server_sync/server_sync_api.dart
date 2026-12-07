@@ -34,6 +34,23 @@ class ServerSyncApi {
   Uri _uri(String path, [Map<String, String>? query]) =>
       Uri.parse('$baseUrl$path').replace(queryParameters: query);
 
+  /// Signs a phone in against the server and returns the session token.
+  /// The password is used for this one request and is never stored.
+  static Future<Map<String, Object?>> login({
+    required String baseUrl,
+    required String identifier,
+    required String password,
+    http.Client? client,
+  }) async {
+    final api = ServerSyncApi(baseUrl: baseUrl, token: '', client: client);
+    final response = await api._client.post(
+      api._uri('/api/auth/login'),
+      headers: {'content-type': 'application/json'},
+      body: jsonEncode({'identifier': identifier, 'password': password}),
+    );
+    return api._decode(response, 200);
+  }
+
   Future<Map<String, Object?>> changes({required int since, int? limit}) async {
     final response = await _client.get(
       _uri('/api/sync/changes', {
