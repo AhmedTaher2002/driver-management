@@ -1,0 +1,59 @@
+name: fleet_system
+description: "Offline-first driver, fleet, trips and financial management system with eTrack GPS integration and peer-to-peer sync."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  collection: ^1.19.1
+  crypto: ^3.0.8
+  cryptography: ^2.9.0
+  drift: ^2.35.4
+  flutter_riverpod: ^3.5.0
+  flutter_secure_storage: ^11.2.0
+  go_router: ^18.1.5
+  http: ^1.6.0
+  intl: ^0.20.3
+  path: ^1.9.1
+  path_provider: ^2.1.6
+  uuid: ^4.6.0
+  archive: ^4.7.1
+  file_picker: ^13.4.1
+  share_plus: ^13.3.1
+  flutter_webrtc: ^1.7.0
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
+  image_picker: ^1.2.4
+
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlcipher
+
+dev_dependencies:
+  sqlite3: ^3.9.2
+  build_runner: ^2.17.1
+  drift_dev: ^2.35.3
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/
+  fonts:
+    - family: Cairo
+      fonts:
+        - asset: assets/fonts/Cairo-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Cairo-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Cairo-Bold.ttf
+          weight: 700
