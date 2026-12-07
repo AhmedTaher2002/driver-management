@@ -18,6 +18,7 @@ import { StoreService } from '../data/store.service';
     MatSelectModule,
   ],
   template: `
+    <div class="page">
     <div class="page-head print-hide">
       <h2>صافي دخل العربية</h2>
       <button mat-stroked-button color="primary" (click)="print()">
@@ -92,9 +93,28 @@ import { StoreService } from '../data/store.service';
         <p class="muted">مفيش حركة للعربية دي في الشهر المختار.</p>
       }
     </mat-card>
+    </div>
   `,
   styles: [
     `
+      :host {
+        display: block;
+      }
+      .page {
+        max-width: 100%;
+        margin: 0;
+        padding-right: 250px;
+        padding-left: 40px;
+      }
+      .total-row span {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      .total-row strong {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        margin-inline-start: 16px;
+      }
       .page-head {
         display: flex;
         justify-content: space-between;
@@ -133,6 +153,8 @@ import { StoreService } from '../data/store.service';
       .arithmetic {
         font-size: 12px;
         margin-top: 10px;
+        white-space: normal;
+        overflow-wrap: anywhere;
       }
       .pending {
         font-size: 12px;
