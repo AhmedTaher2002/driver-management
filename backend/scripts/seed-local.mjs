@@ -17,6 +17,7 @@ import { join } from 'node:path';
 
 import { passwordRecord } from '../src/auth.js';
 
+const DB_NAME = 'fleet-db';
 const PASSWORD = '1234';
 const ITERATIONS = 120000;
 const now = Date.UTC(2026, 11, 1, 8, 0, 0);
@@ -128,7 +129,7 @@ const remote = process.argv.includes('--remote');
 
 execFileSync(
   'npx',
-  ['wrangler', 'd1', 'execute', 'fleet', remote ? '--remote' : '--local', `--file=${file}`],
+  ['wrangler', 'd1', 'execute', DB_NAME, remote ? '--remote' : '--local', `--file=${file}`],
   { stdio: 'inherit' },
 );
 
