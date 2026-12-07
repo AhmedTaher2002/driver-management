@@ -5,11 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
 import '../../app/widgets.dart';
+import '../../data/repositories/settings_repository.dart';
 import '../../database/app_database.dart';
 import '../../domain/enums.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/p2p/transport/lan_signaling.dart';
 import '../../services/p2p/transport/sync_session.dart';
+import '../../services/server_sync/server_sync_controller.dart';
+import 'server_sync_status_line.dart';
 
 class SyncScreen extends ConsumerStatefulWidget {
   const SyncScreen({super.key});
@@ -97,6 +100,8 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
               return ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  const _ServerSyncCard(),
+                  const SizedBox(height: 12),
                   Row(
                     children: [
                       Expanded(
@@ -196,6 +201,114 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
             },
           );
         },
+      ),
+    );
+  }
+}
+
+
+/// Points this device at the server replica, and shows where the last run got
+/// to. Saving a new address or token restarts the background job.
+class _ServerSyncCard extends ConsumerStatefulWidget {
+  const _ServerSyncCard();
+
+  @override
+  ConsumerState<_ServerSyncCard> createState() => _ServerSyncCardState();
+}
+
+class _ServerSyncCardState extends ConsumerState<_ServerSyncCard> {
+  final _address = TextEditingController();
+  final _token = TextEditingController();
+  bool _loaded = false;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final settings = ref.read(settingsRepositoryProvider);
+    final address = await settings.get(SettingsKeys.serverSyncBaseUrl) ?? '';
+    final token = await settings.get(SettingsKeys.serverSyncToken) ?? '';
+    if (!mounted) return;
+    setState(() {
+      _address.text = address;
+      _token.text = token;
+      _loaded = true;
+    });
+  }
+
+  Future<void> _save() async {
+    final l10n = AppLocalizations.of(context);
+    setState(() => _saving = true);
+    final settings = ref.read(settingsRepositoryProvider);
+    await settings.set(SettingsKeys.serverSyncBaseUrl, _address.text.trim());
+    await settings.set(SettingsKeys.serverSyncToken, _token.text.trim());
+    if (!mounted) return;
+    ref.invalidate(serverSyncConfigProvider);
+    setState(() => _saving = false);
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l10n.t('serverSave'))));
+  }
+
+  @override
+  void dispose() {
+    _address.dispose();
+    _token.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final controller = ref.watch(serverSyncControllerProvider);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SectionTitle(l10n.t('serverSection')),
+            ServerSyncStatusLine(controller: controller),
+            const SizedBox(height: 12),
+            if (_loaded) ...[
+              TextField(
+                controller: _address,
+                keyboardType: TextInputType.url,
+                decoration: InputDecoration(
+                  labelText: l10n.t('serverAddress'),
+                  hintText: 'https://fleet-api.example.workers.dev',
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _token,
+                obscureText: true,
+                decoration: InputDecoration(labelText: l10n.t('serverToken')),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  FilledButton(
+                    onPressed: _saving ? null : _save,
+                    child: Text(l10n.t('serverSave')),
+                  ),
+                  const SizedBox(width: 10),
+                  if (controller != null)
+                    TextButton(
+                      onPressed: controller.syncing
+                          ? null
+                          : () => controller.runNow(),
+                      child: Text(l10n.t('syncNow')),
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

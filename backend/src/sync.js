@@ -20,6 +20,7 @@
 
 import { randomHex } from './auth.js';
 import { optionalString, toMillis } from './http.js';
+import { photosFor } from './attachments.js';
 import { expenseRow, tripRow } from './repos.js';
 import { ROLES, buildWhere, tenantScope } from './scope.js';
 
@@ -435,7 +436,23 @@ export async function pushEntries(env, account, body) {
     }
   }
 
-  return { results, cursor: await currentSeq(env, account) };
+  await attachPhotos(env, results);
+  return { results, cursor: await currentSeq(env, account), serverTime: Date.now() };
+}
+
+/** Adds the photo list to every expense row in a set of results or changes. */
+async function attachPhotos(env, items) {
+  const expenseIds = items
+    .filter((item) => item.entity === 'expense' && item.row)
+    .map((item) => item.row.id);
+  if (!expenseIds.length) return items;
+  const photos = await photosFor(env, 'expense', expenseIds);
+  for (const item of items) {
+    if (item.entity === 'expense' && item.row) {
+      item.row = { ...item.row, photos: photos.get(item.row.id) ?? [] };
+    }
+  }
+  return items;
 }
 
 async function currentSeq(env, account) {
@@ -466,25 +483,28 @@ async function snapshot(env, account) {
     .bind(...expenseWhere.params)
     .all();
 
+  const changes = await attachPhotos(env, [
+    ...trips.results.map((row) => ({
+      seq: 0,
+      entity: 'trip',
+      op: 'upsert',
+      rowId: row.id,
+      row: tripRow(row),
+    })),
+    ...expenses.results.map((row) => ({
+      seq: 0,
+      entity: 'expense',
+      op: 'upsert',
+      rowId: row.id,
+      row: expenseRow(row),
+    })),
+  ]);
+
   return {
     cursor: await currentSeq(env, account),
+    serverTime: Date.now(),
     snapshot: true,
-    changes: [
-      ...trips.results.map((row) => ({
-        seq: 0,
-        entity: 'trip',
-        op: 'upsert',
-        rowId: row.id,
-        row: tripRow(row),
-      })),
-      ...expenses.results.map((row) => ({
-        seq: 0,
-        entity: 'expense',
-        op: 'upsert',
-        rowId: row.id,
-        row: expenseRow(row),
-      })),
-    ],
+    changes,
     hasMore: false,
   };
 }
@@ -524,8 +544,11 @@ export async function pullChanges(env, account, { since, limit } = {}) {
     });
   }
 
+  await attachPhotos(env, changes);
+
   return {
     cursor: results.length ? results[results.length - 1].seq : sinceSeq,
+    serverTime: Date.now(),
     snapshot: false,
     changes,
     hasMore: results.length === pageSize,

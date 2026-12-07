@@ -15234,6 +15234,17 @@ class $AttachmentsTable extends Attachments
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _remoteUrlMeta = const VerificationMeta(
+    'remoteUrl',
+  );
+  @override
+  late final GeneratedColumn<String> remoteUrl = GeneratedColumn<String>(
+    'remote_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -15246,6 +15257,7 @@ class $AttachmentsTable extends Attachments
     sha256,
     createdAt,
     transferredAt,
+    remoteUrl,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -15321,6 +15333,12 @@ class $AttachmentsTable extends Attachments
         ),
       );
     }
+    if (data.containsKey('remote_url')) {
+      context.handle(
+        _remoteUrlMeta,
+        remoteUrl.isAcceptableOrUnknown(data['remote_url']!, _remoteUrlMeta),
+      );
+    }
     return context;
   }
 
@@ -15374,6 +15392,10 @@ class $AttachmentsTable extends Attachments
         DriftSqlType.int,
         data['${effectivePrefix}transferred_at'],
       ),
+      remoteUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remote_url'],
+      ),
     );
   }
 
@@ -15401,6 +15423,10 @@ class Attachment extends DataClass implements Insertable<Attachment> {
   final String sha256;
   final int createdAt;
   final int? transferredAt;
+
+  /// Where the server replica serves this photo from, once it has been
+  /// uploaded. Null for a photo that only exists on this device so far.
+  final String? remoteUrl;
   const Attachment({
     required this.id,
     required this.ownerType,
@@ -15412,6 +15438,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     required this.sha256,
     required this.createdAt,
     this.transferredAt,
+    this.remoteUrl,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -15436,6 +15463,9 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     if (!nullToAbsent || transferredAt != null) {
       map['transferred_at'] = Variable<int>(transferredAt);
     }
+    if (!nullToAbsent || remoteUrl != null) {
+      map['remote_url'] = Variable<String>(remoteUrl);
+    }
     return map;
   }
 
@@ -15453,6 +15483,9 @@ class Attachment extends DataClass implements Insertable<Attachment> {
       transferredAt: transferredAt == null && nullToAbsent
           ? const Value.absent()
           : Value(transferredAt),
+      remoteUrl: remoteUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteUrl),
     );
   }
 
@@ -15476,6 +15509,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
       sha256: serializer.fromJson<String>(json['sha256']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
       transferredAt: serializer.fromJson<int?>(json['transferredAt']),
+      remoteUrl: serializer.fromJson<String?>(json['remoteUrl']),
     );
   }
   @override
@@ -15496,6 +15530,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
       'sha256': serializer.toJson<String>(sha256),
       'createdAt': serializer.toJson<int>(createdAt),
       'transferredAt': serializer.toJson<int?>(transferredAt),
+      'remoteUrl': serializer.toJson<String?>(remoteUrl),
     };
   }
 
@@ -15510,6 +15545,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     String? sha256,
     int? createdAt,
     Value<int?> transferredAt = const Value.absent(),
+    Value<String?> remoteUrl = const Value.absent(),
   }) => Attachment(
     id: id ?? this.id,
     ownerType: ownerType ?? this.ownerType,
@@ -15523,6 +15559,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     transferredAt: transferredAt.present
         ? transferredAt.value
         : this.transferredAt,
+    remoteUrl: remoteUrl.present ? remoteUrl.value : this.remoteUrl,
   );
   Attachment copyWithCompanion(AttachmentsCompanion data) {
     return Attachment(
@@ -15538,6 +15575,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
       transferredAt: data.transferredAt.present
           ? data.transferredAt.value
           : this.transferredAt,
+      remoteUrl: data.remoteUrl.present ? data.remoteUrl.value : this.remoteUrl,
     );
   }
 
@@ -15553,7 +15591,8 @@ class Attachment extends DataClass implements Insertable<Attachment> {
           ..write('byteSize: $byteSize, ')
           ..write('sha256: $sha256, ')
           ..write('createdAt: $createdAt, ')
-          ..write('transferredAt: $transferredAt')
+          ..write('transferredAt: $transferredAt, ')
+          ..write('remoteUrl: $remoteUrl')
           ..write(')'))
         .toString();
   }
@@ -15570,6 +15609,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     sha256,
     createdAt,
     transferredAt,
+    remoteUrl,
   );
   @override
   bool operator ==(Object other) =>
@@ -15584,7 +15624,8 @@ class Attachment extends DataClass implements Insertable<Attachment> {
           other.byteSize == this.byteSize &&
           other.sha256 == this.sha256 &&
           other.createdAt == this.createdAt &&
-          other.transferredAt == this.transferredAt);
+          other.transferredAt == this.transferredAt &&
+          other.remoteUrl == this.remoteUrl);
 }
 
 class AttachmentsCompanion extends UpdateCompanion<Attachment> {
@@ -15598,6 +15639,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
   final Value<String> sha256;
   final Value<int> createdAt;
   final Value<int?> transferredAt;
+  final Value<String?> remoteUrl;
   final Value<int> rowid;
   const AttachmentsCompanion({
     this.id = const Value.absent(),
@@ -15610,6 +15652,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
     this.sha256 = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.transferredAt = const Value.absent(),
+    this.remoteUrl = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AttachmentsCompanion.insert({
@@ -15623,6 +15666,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
     required String sha256,
     required int createdAt,
     this.transferredAt = const Value.absent(),
+    this.remoteUrl = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        ownerType = Value(ownerType),
@@ -15644,6 +15688,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
     Expression<String>? sha256,
     Expression<int>? createdAt,
     Expression<int>? transferredAt,
+    Expression<String>? remoteUrl,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -15657,6 +15702,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
       if (sha256 != null) 'sha256': sha256,
       if (createdAt != null) 'created_at': createdAt,
       if (transferredAt != null) 'transferred_at': transferredAt,
+      if (remoteUrl != null) 'remote_url': remoteUrl,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -15672,6 +15718,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
     Value<String>? sha256,
     Value<int>? createdAt,
     Value<int?>? transferredAt,
+    Value<String?>? remoteUrl,
     Value<int>? rowid,
   }) {
     return AttachmentsCompanion(
@@ -15685,6 +15732,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
       sha256: sha256 ?? this.sha256,
       createdAt: createdAt ?? this.createdAt,
       transferredAt: transferredAt ?? this.transferredAt,
+      remoteUrl: remoteUrl ?? this.remoteUrl,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -15726,6 +15774,9 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
     if (transferredAt.present) {
       map['transferred_at'] = Variable<int>(transferredAt.value);
     }
+    if (remoteUrl.present) {
+      map['remote_url'] = Variable<String>(remoteUrl.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -15745,6 +15796,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
           ..write('sha256: $sha256, ')
           ..write('createdAt: $createdAt, ')
           ..write('transferredAt: $transferredAt, ')
+          ..write('remoteUrl: $remoteUrl, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -22658,6 +22710,806 @@ class SyncConflictsCompanion extends UpdateCompanion<SyncConflict> {
   }
 }
 
+class $ServerSyncStateTable extends ServerSyncState
+    with TableInfo<$ServerSyncStateTable, ServerSyncStateData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ServerSyncStateTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _cursorMeta = const VerificationMeta('cursor');
+  @override
+  late final GeneratedColumn<int> cursor = GeneratedColumn<int>(
+    'cursor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _clockOffsetMsMeta = const VerificationMeta(
+    'clockOffsetMs',
+  );
+  @override
+  late final GeneratedColumn<int> clockOffsetMs = GeneratedColumn<int>(
+    'clock_offset_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lastSyncAtMeta = const VerificationMeta(
+    'lastSyncAt',
+  );
+  @override
+  late final GeneratedColumn<int> lastSyncAt = GeneratedColumn<int>(
+    'last_sync_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
+    'lastError',
+  );
+  @override
+  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
+    'last_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastPushedMeta = const VerificationMeta(
+    'lastPushed',
+  );
+  @override
+  late final GeneratedColumn<int> lastPushed = GeneratedColumn<int>(
+    'last_pushed',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lastPulledMeta = const VerificationMeta(
+    'lastPulled',
+  );
+  @override
+  late final GeneratedColumn<int> lastPulled = GeneratedColumn<int>(
+    'last_pulled',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    cursor,
+    clockOffsetMs,
+    lastSyncAt,
+    lastError,
+    lastPushed,
+    lastPulled,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'server_sync_state';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ServerSyncStateData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('cursor')) {
+      context.handle(
+        _cursorMeta,
+        cursor.isAcceptableOrUnknown(data['cursor']!, _cursorMeta),
+      );
+    }
+    if (data.containsKey('clock_offset_ms')) {
+      context.handle(
+        _clockOffsetMsMeta,
+        clockOffsetMs.isAcceptableOrUnknown(
+          data['clock_offset_ms']!,
+          _clockOffsetMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_sync_at')) {
+      context.handle(
+        _lastSyncAtMeta,
+        lastSyncAt.isAcceptableOrUnknown(
+          data['last_sync_at']!,
+          _lastSyncAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_error')) {
+      context.handle(
+        _lastErrorMeta,
+        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
+      );
+    }
+    if (data.containsKey('last_pushed')) {
+      context.handle(
+        _lastPushedMeta,
+        lastPushed.isAcceptableOrUnknown(data['last_pushed']!, _lastPushedMeta),
+      );
+    }
+    if (data.containsKey('last_pulled')) {
+      context.handle(
+        _lastPulledMeta,
+        lastPulled.isAcceptableOrUnknown(data['last_pulled']!, _lastPulledMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ServerSyncStateData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ServerSyncStateData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      cursor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cursor'],
+      )!,
+      clockOffsetMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}clock_offset_ms'],
+      )!,
+      lastSyncAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_sync_at'],
+      ),
+      lastError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error'],
+      ),
+      lastPushed: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_pushed'],
+      )!,
+      lastPulled: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_pulled'],
+      )!,
+    );
+  }
+
+  @override
+  $ServerSyncStateTable createAlias(String alias) {
+    return $ServerSyncStateTable(attachedDatabase, alias);
+  }
+}
+
+class ServerSyncStateData extends DataClass
+    implements Insertable<ServerSyncStateData> {
+  /// One row, id `server`.
+  final String id;
+  final int cursor;
+
+  /// server clock − phone clock, in milliseconds, measured on the last connect.
+  final int clockOffsetMs;
+  final int? lastSyncAt;
+  final String? lastError;
+  final int lastPushed;
+  final int lastPulled;
+  const ServerSyncStateData({
+    required this.id,
+    required this.cursor,
+    required this.clockOffsetMs,
+    this.lastSyncAt,
+    this.lastError,
+    required this.lastPushed,
+    required this.lastPulled,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['cursor'] = Variable<int>(cursor);
+    map['clock_offset_ms'] = Variable<int>(clockOffsetMs);
+    if (!nullToAbsent || lastSyncAt != null) {
+      map['last_sync_at'] = Variable<int>(lastSyncAt);
+    }
+    if (!nullToAbsent || lastError != null) {
+      map['last_error'] = Variable<String>(lastError);
+    }
+    map['last_pushed'] = Variable<int>(lastPushed);
+    map['last_pulled'] = Variable<int>(lastPulled);
+    return map;
+  }
+
+  ServerSyncStateCompanion toCompanion(bool nullToAbsent) {
+    return ServerSyncStateCompanion(
+      id: Value(id),
+      cursor: Value(cursor),
+      clockOffsetMs: Value(clockOffsetMs),
+      lastSyncAt: lastSyncAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSyncAt),
+      lastError: lastError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastError),
+      lastPushed: Value(lastPushed),
+      lastPulled: Value(lastPulled),
+    );
+  }
+
+  factory ServerSyncStateData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ServerSyncStateData(
+      id: serializer.fromJson<String>(json['id']),
+      cursor: serializer.fromJson<int>(json['cursor']),
+      clockOffsetMs: serializer.fromJson<int>(json['clockOffsetMs']),
+      lastSyncAt: serializer.fromJson<int?>(json['lastSyncAt']),
+      lastError: serializer.fromJson<String?>(json['lastError']),
+      lastPushed: serializer.fromJson<int>(json['lastPushed']),
+      lastPulled: serializer.fromJson<int>(json['lastPulled']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'cursor': serializer.toJson<int>(cursor),
+      'clockOffsetMs': serializer.toJson<int>(clockOffsetMs),
+      'lastSyncAt': serializer.toJson<int?>(lastSyncAt),
+      'lastError': serializer.toJson<String?>(lastError),
+      'lastPushed': serializer.toJson<int>(lastPushed),
+      'lastPulled': serializer.toJson<int>(lastPulled),
+    };
+  }
+
+  ServerSyncStateData copyWith({
+    String? id,
+    int? cursor,
+    int? clockOffsetMs,
+    Value<int?> lastSyncAt = const Value.absent(),
+    Value<String?> lastError = const Value.absent(),
+    int? lastPushed,
+    int? lastPulled,
+  }) => ServerSyncStateData(
+    id: id ?? this.id,
+    cursor: cursor ?? this.cursor,
+    clockOffsetMs: clockOffsetMs ?? this.clockOffsetMs,
+    lastSyncAt: lastSyncAt.present ? lastSyncAt.value : this.lastSyncAt,
+    lastError: lastError.present ? lastError.value : this.lastError,
+    lastPushed: lastPushed ?? this.lastPushed,
+    lastPulled: lastPulled ?? this.lastPulled,
+  );
+  ServerSyncStateData copyWithCompanion(ServerSyncStateCompanion data) {
+    return ServerSyncStateData(
+      id: data.id.present ? data.id.value : this.id,
+      cursor: data.cursor.present ? data.cursor.value : this.cursor,
+      clockOffsetMs: data.clockOffsetMs.present
+          ? data.clockOffsetMs.value
+          : this.clockOffsetMs,
+      lastSyncAt: data.lastSyncAt.present
+          ? data.lastSyncAt.value
+          : this.lastSyncAt,
+      lastError: data.lastError.present ? data.lastError.value : this.lastError,
+      lastPushed: data.lastPushed.present
+          ? data.lastPushed.value
+          : this.lastPushed,
+      lastPulled: data.lastPulled.present
+          ? data.lastPulled.value
+          : this.lastPulled,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ServerSyncStateData(')
+          ..write('id: $id, ')
+          ..write('cursor: $cursor, ')
+          ..write('clockOffsetMs: $clockOffsetMs, ')
+          ..write('lastSyncAt: $lastSyncAt, ')
+          ..write('lastError: $lastError, ')
+          ..write('lastPushed: $lastPushed, ')
+          ..write('lastPulled: $lastPulled')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    cursor,
+    clockOffsetMs,
+    lastSyncAt,
+    lastError,
+    lastPushed,
+    lastPulled,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ServerSyncStateData &&
+          other.id == this.id &&
+          other.cursor == this.cursor &&
+          other.clockOffsetMs == this.clockOffsetMs &&
+          other.lastSyncAt == this.lastSyncAt &&
+          other.lastError == this.lastError &&
+          other.lastPushed == this.lastPushed &&
+          other.lastPulled == this.lastPulled);
+}
+
+class ServerSyncStateCompanion extends UpdateCompanion<ServerSyncStateData> {
+  final Value<String> id;
+  final Value<int> cursor;
+  final Value<int> clockOffsetMs;
+  final Value<int?> lastSyncAt;
+  final Value<String?> lastError;
+  final Value<int> lastPushed;
+  final Value<int> lastPulled;
+  final Value<int> rowid;
+  const ServerSyncStateCompanion({
+    this.id = const Value.absent(),
+    this.cursor = const Value.absent(),
+    this.clockOffsetMs = const Value.absent(),
+    this.lastSyncAt = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.lastPushed = const Value.absent(),
+    this.lastPulled = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ServerSyncStateCompanion.insert({
+    required String id,
+    this.cursor = const Value.absent(),
+    this.clockOffsetMs = const Value.absent(),
+    this.lastSyncAt = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.lastPushed = const Value.absent(),
+    this.lastPulled = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<ServerSyncStateData> custom({
+    Expression<String>? id,
+    Expression<int>? cursor,
+    Expression<int>? clockOffsetMs,
+    Expression<int>? lastSyncAt,
+    Expression<String>? lastError,
+    Expression<int>? lastPushed,
+    Expression<int>? lastPulled,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (cursor != null) 'cursor': cursor,
+      if (clockOffsetMs != null) 'clock_offset_ms': clockOffsetMs,
+      if (lastSyncAt != null) 'last_sync_at': lastSyncAt,
+      if (lastError != null) 'last_error': lastError,
+      if (lastPushed != null) 'last_pushed': lastPushed,
+      if (lastPulled != null) 'last_pulled': lastPulled,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ServerSyncStateCompanion copyWith({
+    Value<String>? id,
+    Value<int>? cursor,
+    Value<int>? clockOffsetMs,
+    Value<int?>? lastSyncAt,
+    Value<String?>? lastError,
+    Value<int>? lastPushed,
+    Value<int>? lastPulled,
+    Value<int>? rowid,
+  }) {
+    return ServerSyncStateCompanion(
+      id: id ?? this.id,
+      cursor: cursor ?? this.cursor,
+      clockOffsetMs: clockOffsetMs ?? this.clockOffsetMs,
+      lastSyncAt: lastSyncAt ?? this.lastSyncAt,
+      lastError: lastError ?? this.lastError,
+      lastPushed: lastPushed ?? this.lastPushed,
+      lastPulled: lastPulled ?? this.lastPulled,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (cursor.present) {
+      map['cursor'] = Variable<int>(cursor.value);
+    }
+    if (clockOffsetMs.present) {
+      map['clock_offset_ms'] = Variable<int>(clockOffsetMs.value);
+    }
+    if (lastSyncAt.present) {
+      map['last_sync_at'] = Variable<int>(lastSyncAt.value);
+    }
+    if (lastError.present) {
+      map['last_error'] = Variable<String>(lastError.value);
+    }
+    if (lastPushed.present) {
+      map['last_pushed'] = Variable<int>(lastPushed.value);
+    }
+    if (lastPulled.present) {
+      map['last_pulled'] = Variable<int>(lastPulled.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ServerSyncStateCompanion(')
+          ..write('id: $id, ')
+          ..write('cursor: $cursor, ')
+          ..write('clockOffsetMs: $clockOffsetMs, ')
+          ..write('lastSyncAt: $lastSyncAt, ')
+          ..write('lastError: $lastError, ')
+          ..write('lastPushed: $lastPushed, ')
+          ..write('lastPulled: $lastPulled, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ServerIdMapTable extends ServerIdMap
+    with TableInfo<$ServerIdMapTable, ServerIdMapData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ServerIdMapTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _entityTypeMeta = const VerificationMeta(
+    'entityType',
+  );
+  @override
+  late final GeneratedColumn<String> entityType = GeneratedColumn<String>(
+    'entity_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _localIdMeta = const VerificationMeta(
+    'localId',
+  );
+  @override
+  late final GeneratedColumn<String> localId = GeneratedColumn<String>(
+    'local_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _serverIdMeta = const VerificationMeta(
+    'serverId',
+  );
+  @override
+  late final GeneratedColumn<String> serverId = GeneratedColumn<String>(
+    'server_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _syncedAtMeta = const VerificationMeta(
+    'syncedAt',
+  );
+  @override
+  late final GeneratedColumn<int> syncedAt = GeneratedColumn<int>(
+    'synced_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    entityType,
+    localId,
+    serverId,
+    syncedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'server_id_map';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ServerIdMapData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('entity_type')) {
+      context.handle(
+        _entityTypeMeta,
+        entityType.isAcceptableOrUnknown(data['entity_type']!, _entityTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityTypeMeta);
+    }
+    if (data.containsKey('local_id')) {
+      context.handle(
+        _localIdMeta,
+        localId.isAcceptableOrUnknown(data['local_id']!, _localIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_localIdMeta);
+    }
+    if (data.containsKey('server_id')) {
+      context.handle(
+        _serverIdMeta,
+        serverId.isAcceptableOrUnknown(data['server_id']!, _serverIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_serverIdMeta);
+    }
+    if (data.containsKey('synced_at')) {
+      context.handle(
+        _syncedAtMeta,
+        syncedAt.isAcceptableOrUnknown(data['synced_at']!, _syncedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_syncedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {entityType, localId};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {entityType, serverId},
+  ];
+  @override
+  ServerIdMapData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ServerIdMapData(
+      entityType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity_type'],
+      )!,
+      localId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_id'],
+      )!,
+      serverId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server_id'],
+      )!,
+      syncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}synced_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ServerIdMapTable createAlias(String alias) {
+    return $ServerIdMapTable(attachedDatabase, alias);
+  }
+}
+
+class ServerIdMapData extends DataClass implements Insertable<ServerIdMapData> {
+  final String entityType;
+  final String localId;
+  final String serverId;
+  final int syncedAt;
+  const ServerIdMapData({
+    required this.entityType,
+    required this.localId,
+    required this.serverId,
+    required this.syncedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['entity_type'] = Variable<String>(entityType);
+    map['local_id'] = Variable<String>(localId);
+    map['server_id'] = Variable<String>(serverId);
+    map['synced_at'] = Variable<int>(syncedAt);
+    return map;
+  }
+
+  ServerIdMapCompanion toCompanion(bool nullToAbsent) {
+    return ServerIdMapCompanion(
+      entityType: Value(entityType),
+      localId: Value(localId),
+      serverId: Value(serverId),
+      syncedAt: Value(syncedAt),
+    );
+  }
+
+  factory ServerIdMapData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ServerIdMapData(
+      entityType: serializer.fromJson<String>(json['entityType']),
+      localId: serializer.fromJson<String>(json['localId']),
+      serverId: serializer.fromJson<String>(json['serverId']),
+      syncedAt: serializer.fromJson<int>(json['syncedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'entityType': serializer.toJson<String>(entityType),
+      'localId': serializer.toJson<String>(localId),
+      'serverId': serializer.toJson<String>(serverId),
+      'syncedAt': serializer.toJson<int>(syncedAt),
+    };
+  }
+
+  ServerIdMapData copyWith({
+    String? entityType,
+    String? localId,
+    String? serverId,
+    int? syncedAt,
+  }) => ServerIdMapData(
+    entityType: entityType ?? this.entityType,
+    localId: localId ?? this.localId,
+    serverId: serverId ?? this.serverId,
+    syncedAt: syncedAt ?? this.syncedAt,
+  );
+  ServerIdMapData copyWithCompanion(ServerIdMapCompanion data) {
+    return ServerIdMapData(
+      entityType: data.entityType.present
+          ? data.entityType.value
+          : this.entityType,
+      localId: data.localId.present ? data.localId.value : this.localId,
+      serverId: data.serverId.present ? data.serverId.value : this.serverId,
+      syncedAt: data.syncedAt.present ? data.syncedAt.value : this.syncedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ServerIdMapData(')
+          ..write('entityType: $entityType, ')
+          ..write('localId: $localId, ')
+          ..write('serverId: $serverId, ')
+          ..write('syncedAt: $syncedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(entityType, localId, serverId, syncedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ServerIdMapData &&
+          other.entityType == this.entityType &&
+          other.localId == this.localId &&
+          other.serverId == this.serverId &&
+          other.syncedAt == this.syncedAt);
+}
+
+class ServerIdMapCompanion extends UpdateCompanion<ServerIdMapData> {
+  final Value<String> entityType;
+  final Value<String> localId;
+  final Value<String> serverId;
+  final Value<int> syncedAt;
+  final Value<int> rowid;
+  const ServerIdMapCompanion({
+    this.entityType = const Value.absent(),
+    this.localId = const Value.absent(),
+    this.serverId = const Value.absent(),
+    this.syncedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ServerIdMapCompanion.insert({
+    required String entityType,
+    required String localId,
+    required String serverId,
+    required int syncedAt,
+    this.rowid = const Value.absent(),
+  }) : entityType = Value(entityType),
+       localId = Value(localId),
+       serverId = Value(serverId),
+       syncedAt = Value(syncedAt);
+  static Insertable<ServerIdMapData> custom({
+    Expression<String>? entityType,
+    Expression<String>? localId,
+    Expression<String>? serverId,
+    Expression<int>? syncedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (entityType != null) 'entity_type': entityType,
+      if (localId != null) 'local_id': localId,
+      if (serverId != null) 'server_id': serverId,
+      if (syncedAt != null) 'synced_at': syncedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ServerIdMapCompanion copyWith({
+    Value<String>? entityType,
+    Value<String>? localId,
+    Value<String>? serverId,
+    Value<int>? syncedAt,
+    Value<int>? rowid,
+  }) {
+    return ServerIdMapCompanion(
+      entityType: entityType ?? this.entityType,
+      localId: localId ?? this.localId,
+      serverId: serverId ?? this.serverId,
+      syncedAt: syncedAt ?? this.syncedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (entityType.present) {
+      map['entity_type'] = Variable<String>(entityType.value);
+    }
+    if (localId.present) {
+      map['local_id'] = Variable<String>(localId.value);
+    }
+    if (serverId.present) {
+      map['server_id'] = Variable<String>(serverId.value);
+    }
+    if (syncedAt.present) {
+      map['synced_at'] = Variable<int>(syncedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ServerIdMapCompanion(')
+          ..write('entityType: $entityType, ')
+          ..write('localId: $localId, ')
+          ..write('serverId: $serverId, ')
+          ..write('syncedAt: $syncedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $AuditLogsTable extends AuditLogs
     with TableInfo<$AuditLogsTable, AuditLog> {
   @override
@@ -24017,6 +24869,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SyncInboxTable syncInbox = $SyncInboxTable(this);
   late final $SyncHistoryTable syncHistory = $SyncHistoryTable(this);
   late final $SyncConflictsTable syncConflicts = $SyncConflictsTable(this);
+  late final $ServerSyncStateTable serverSyncState = $ServerSyncStateTable(
+    this,
+  );
+  late final $ServerIdMapTable serverIdMap = $ServerIdMapTable(this);
   late final $AuditLogsTable auditLogs = $AuditLogsTable(this);
   late final $BackupHistoryTable backupHistory = $BackupHistoryTable(this);
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
@@ -24057,6 +24913,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     syncInbox,
     syncHistory,
     syncConflicts,
+    serverSyncState,
+    serverIdMap,
     auditLogs,
     backupHistory,
     appSettings,
@@ -36692,6 +37550,7 @@ typedef $$AttachmentsTableCreateCompanionBuilder =
       required String sha256,
       required int createdAt,
       Value<int?> transferredAt,
+      Value<String?> remoteUrl,
       Value<int> rowid,
     });
 typedef $$AttachmentsTableUpdateCompanionBuilder =
@@ -36706,6 +37565,7 @@ typedef $$AttachmentsTableUpdateCompanionBuilder =
       Value<String> sha256,
       Value<int> createdAt,
       Value<int?> transferredAt,
+      Value<String?> remoteUrl,
       Value<int> rowid,
     });
 
@@ -36773,6 +37633,11 @@ class $$AttachmentsTableFilterComposer
     column: $table.transferredAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<String> get remoteUrl => $composableBuilder(
+    column: $table.remoteUrl,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$AttachmentsTableOrderingComposer
@@ -36833,6 +37698,11 @@ class $$AttachmentsTableOrderingComposer
     column: $table.transferredAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get remoteUrl => $composableBuilder(
+    column: $table.remoteUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AttachmentsTableAnnotationComposer
@@ -36875,6 +37745,9 @@ class $$AttachmentsTableAnnotationComposer
     column: $table.transferredAt,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get remoteUrl =>
+      $composableBuilder(column: $table.remoteUrl, builder: (column) => column);
 }
 
 class $$AttachmentsTableTableManager
@@ -36918,6 +37791,7 @@ class $$AttachmentsTableTableManager
                 Value<String> sha256 = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int?> transferredAt = const Value.absent(),
+                Value<String?> remoteUrl = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AttachmentsCompanion(
                 id: id,
@@ -36930,6 +37804,7 @@ class $$AttachmentsTableTableManager
                 sha256: sha256,
                 createdAt: createdAt,
                 transferredAt: transferredAt,
+                remoteUrl: remoteUrl,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -36944,6 +37819,7 @@ class $$AttachmentsTableTableManager
                 required String sha256,
                 required int createdAt,
                 Value<int?> transferredAt = const Value.absent(),
+                Value<String?> remoteUrl = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AttachmentsCompanion.insert(
                 id: id,
@@ -36956,6 +37832,7 @@ class $$AttachmentsTableTableManager
                 sha256: sha256,
                 createdAt: createdAt,
                 transferredAt: transferredAt,
+                remoteUrl: remoteUrl,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -41200,6 +42077,465 @@ typedef $$SyncConflictsTableProcessedTableManager =
       SyncConflict,
       PrefetchHooks Function()
     >;
+typedef $$ServerSyncStateTableCreateCompanionBuilder =
+    ServerSyncStateCompanion Function({
+      required String id,
+      Value<int> cursor,
+      Value<int> clockOffsetMs,
+      Value<int?> lastSyncAt,
+      Value<String?> lastError,
+      Value<int> lastPushed,
+      Value<int> lastPulled,
+      Value<int> rowid,
+    });
+typedef $$ServerSyncStateTableUpdateCompanionBuilder =
+    ServerSyncStateCompanion Function({
+      Value<String> id,
+      Value<int> cursor,
+      Value<int> clockOffsetMs,
+      Value<int?> lastSyncAt,
+      Value<String?> lastError,
+      Value<int> lastPushed,
+      Value<int> lastPulled,
+      Value<int> rowid,
+    });
+
+class $$ServerSyncStateTableFilterComposer
+    extends Composer<_$AppDatabase, $ServerSyncStateTable> {
+  $$ServerSyncStateTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cursor => $composableBuilder(
+    column: $table.cursor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get clockOffsetMs => $composableBuilder(
+    column: $table.clockOffsetMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastSyncAt => $composableBuilder(
+    column: $table.lastSyncAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastPushed => $composableBuilder(
+    column: $table.lastPushed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastPulled => $composableBuilder(
+    column: $table.lastPulled,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ServerSyncStateTableOrderingComposer
+    extends Composer<_$AppDatabase, $ServerSyncStateTable> {
+  $$ServerSyncStateTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cursor => $composableBuilder(
+    column: $table.cursor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get clockOffsetMs => $composableBuilder(
+    column: $table.clockOffsetMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastSyncAt => $composableBuilder(
+    column: $table.lastSyncAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastPushed => $composableBuilder(
+    column: $table.lastPushed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastPulled => $composableBuilder(
+    column: $table.lastPulled,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ServerSyncStateTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ServerSyncStateTable> {
+  $$ServerSyncStateTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get cursor =>
+      $composableBuilder(column: $table.cursor, builder: (column) => column);
+
+  GeneratedColumn<int> get clockOffsetMs => $composableBuilder(
+    column: $table.clockOffsetMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get lastSyncAt => $composableBuilder(
+    column: $table.lastSyncAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => column);
+
+  GeneratedColumn<int> get lastPushed => $composableBuilder(
+    column: $table.lastPushed,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get lastPulled => $composableBuilder(
+    column: $table.lastPulled,
+    builder: (column) => column,
+  );
+}
+
+class $$ServerSyncStateTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ServerSyncStateTable,
+          ServerSyncStateData,
+          $$ServerSyncStateTableFilterComposer,
+          $$ServerSyncStateTableOrderingComposer,
+          $$ServerSyncStateTableAnnotationComposer,
+          $$ServerSyncStateTableCreateCompanionBuilder,
+          $$ServerSyncStateTableUpdateCompanionBuilder,
+          (
+            ServerSyncStateData,
+            BaseReferences<
+              _$AppDatabase,
+              $ServerSyncStateTable,
+              ServerSyncStateData
+            >,
+          ),
+          ServerSyncStateData,
+          PrefetchHooks Function()
+        > {
+  $$ServerSyncStateTableTableManager(
+    _$AppDatabase db,
+    $ServerSyncStateTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ServerSyncStateTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ServerSyncStateTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ServerSyncStateTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<int> cursor = const Value.absent(),
+                Value<int> clockOffsetMs = const Value.absent(),
+                Value<int?> lastSyncAt = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<int> lastPushed = const Value.absent(),
+                Value<int> lastPulled = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ServerSyncStateCompanion(
+                id: id,
+                cursor: cursor,
+                clockOffsetMs: clockOffsetMs,
+                lastSyncAt: lastSyncAt,
+                lastError: lastError,
+                lastPushed: lastPushed,
+                lastPulled: lastPulled,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<int> cursor = const Value.absent(),
+                Value<int> clockOffsetMs = const Value.absent(),
+                Value<int?> lastSyncAt = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<int> lastPushed = const Value.absent(),
+                Value<int> lastPulled = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ServerSyncStateCompanion.insert(
+                id: id,
+                cursor: cursor,
+                clockOffsetMs: clockOffsetMs,
+                lastSyncAt: lastSyncAt,
+                lastError: lastError,
+                lastPushed: lastPushed,
+                lastPulled: lastPulled,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ServerSyncStateTable, ServerSyncStateData>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ServerSyncStateTable,
+                    ServerSyncStateData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ServerSyncStateTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ServerSyncStateTable,
+      ServerSyncStateData,
+      $$ServerSyncStateTableFilterComposer,
+      $$ServerSyncStateTableOrderingComposer,
+      $$ServerSyncStateTableAnnotationComposer,
+      $$ServerSyncStateTableCreateCompanionBuilder,
+      $$ServerSyncStateTableUpdateCompanionBuilder,
+      (
+        ServerSyncStateData,
+        BaseReferences<
+          _$AppDatabase,
+          $ServerSyncStateTable,
+          ServerSyncStateData
+        >,
+      ),
+      ServerSyncStateData,
+      PrefetchHooks Function()
+    >;
+typedef $$ServerIdMapTableCreateCompanionBuilder =
+    ServerIdMapCompanion Function({
+      required String entityType,
+      required String localId,
+      required String serverId,
+      required int syncedAt,
+      Value<int> rowid,
+    });
+typedef $$ServerIdMapTableUpdateCompanionBuilder =
+    ServerIdMapCompanion Function({
+      Value<String> entityType,
+      Value<String> localId,
+      Value<String> serverId,
+      Value<int> syncedAt,
+      Value<int> rowid,
+    });
+
+class $$ServerIdMapTableFilterComposer
+    extends Composer<_$AppDatabase, $ServerIdMapTable> {
+  $$ServerIdMapTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get localId => $composableBuilder(
+    column: $table.localId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get serverId => $composableBuilder(
+    column: $table.serverId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get syncedAt => $composableBuilder(
+    column: $table.syncedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ServerIdMapTableOrderingComposer
+    extends Composer<_$AppDatabase, $ServerIdMapTable> {
+  $$ServerIdMapTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get localId => $composableBuilder(
+    column: $table.localId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get serverId => $composableBuilder(
+    column: $table.serverId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get syncedAt => $composableBuilder(
+    column: $table.syncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ServerIdMapTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ServerIdMapTable> {
+  $$ServerIdMapTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get localId =>
+      $composableBuilder(column: $table.localId, builder: (column) => column);
+
+  GeneratedColumn<String> get serverId =>
+      $composableBuilder(column: $table.serverId, builder: (column) => column);
+
+  GeneratedColumn<int> get syncedAt =>
+      $composableBuilder(column: $table.syncedAt, builder: (column) => column);
+}
+
+class $$ServerIdMapTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ServerIdMapTable,
+          ServerIdMapData,
+          $$ServerIdMapTableFilterComposer,
+          $$ServerIdMapTableOrderingComposer,
+          $$ServerIdMapTableAnnotationComposer,
+          $$ServerIdMapTableCreateCompanionBuilder,
+          $$ServerIdMapTableUpdateCompanionBuilder,
+          (
+            ServerIdMapData,
+            BaseReferences<_$AppDatabase, $ServerIdMapTable, ServerIdMapData>,
+          ),
+          ServerIdMapData,
+          PrefetchHooks Function()
+        > {
+  $$ServerIdMapTableTableManager(_$AppDatabase db, $ServerIdMapTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ServerIdMapTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ServerIdMapTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ServerIdMapTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> entityType = const Value.absent(),
+                Value<String> localId = const Value.absent(),
+                Value<String> serverId = const Value.absent(),
+                Value<int> syncedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ServerIdMapCompanion(
+                entityType: entityType,
+                localId: localId,
+                serverId: serverId,
+                syncedAt: syncedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String entityType,
+                required String localId,
+                required String serverId,
+                required int syncedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ServerIdMapCompanion.insert(
+                entityType: entityType,
+                localId: localId,
+                serverId: serverId,
+                syncedAt: syncedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ServerIdMapTable, ServerIdMapData>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ServerIdMapTable,
+                    ServerIdMapData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ServerIdMapTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ServerIdMapTable,
+      ServerIdMapData,
+      $$ServerIdMapTableFilterComposer,
+      $$ServerIdMapTableOrderingComposer,
+      $$ServerIdMapTableAnnotationComposer,
+      $$ServerIdMapTableCreateCompanionBuilder,
+      $$ServerIdMapTableUpdateCompanionBuilder,
+      (
+        ServerIdMapData,
+        BaseReferences<_$AppDatabase, $ServerIdMapTable, ServerIdMapData>,
+      ),
+      ServerIdMapData,
+      PrefetchHooks Function()
+    >;
 typedef $$AuditLogsTableCreateCompanionBuilder = AuditLogsCompanion Function({
   required String id,
   Value<String?> actorDeviceId,
@@ -41985,6 +43321,10 @@ class $AppDatabaseManager {
       $$SyncHistoryTableTableManager(_db, _db.syncHistory);
   $$SyncConflictsTableTableManager get syncConflicts =>
       $$SyncConflictsTableTableManager(_db, _db.syncConflicts);
+  $$ServerSyncStateTableTableManager get serverSyncState =>
+      $$ServerSyncStateTableTableManager(_db, _db.serverSyncState);
+  $$ServerIdMapTableTableManager get serverIdMap =>
+      $$ServerIdMapTableTableManager(_db, _db.serverIdMap);
   $$AuditLogsTableTableManager get auditLogs =>
       $$AuditLogsTableTableManager(_db, _db.auditLogs);
   $$BackupHistoryTableTableManager get backupHistory =>

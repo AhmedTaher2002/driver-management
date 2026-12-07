@@ -231,6 +231,10 @@ class Attachments extends Table {
   IntColumn get createdAt => integer()();
   IntColumn get transferredAt => integer().nullable()();
 
+  /// Where the server replica serves this photo from, once it has been
+  /// uploaded. Null for a photo that only exists on this device so far.
+  TextColumn get remoteUrl => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }

@@ -94,6 +94,9 @@ Future<void> main() async {
     );
   }
 
+  final serverBaseUrl = await settings.get(SettingsKeys.serverSyncBaseUrl);
+  final serverToken = await settings.get(SettingsKeys.serverSyncToken);
+
   final localeCode = await settings.get(SettingsKeys.locale) ?? 'ar';
   final themeName = await settings.get(SettingsKeys.themeMode);
   final themeMode = ThemeMode.values.firstWhere(
@@ -148,6 +151,9 @@ Future<void> main() async {
           RoleGuard(() => session.role ?? AppRole.driver),
         ),
         sessionProvider.overrideWithValue(session),
+        serverSyncConfigProvider.overrideWithValue(
+          ServerSyncConfig(baseUrl: serverBaseUrl, token: serverToken),
+        ),
       ],
       child: FleetApp(session: session, auth: auth),
     ),

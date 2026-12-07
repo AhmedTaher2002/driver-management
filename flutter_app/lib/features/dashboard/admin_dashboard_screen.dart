@@ -8,6 +8,7 @@ import '../../core/money/money.dart';
 import '../../domain/enums.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/enum_labels.dart';
+import '../settings/server_sync_status_line.dart';
 
 class AdminDashboardScreen extends ConsumerWidget {
   const AdminDashboardScreen({super.key});
@@ -27,6 +28,10 @@ class AdminDashboardScreen extends ConsumerWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
+          ServerSyncStatusLine(
+            controller: ref.watch(serverSyncControllerProvider),
+          ),
+          const SizedBox(height: 8),
           trips.when(
             loading: () => const LinearProgressIndicator(),
             error: (error, _) => Text(l10n.t('errorGeneric')),

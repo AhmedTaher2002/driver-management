@@ -74,6 +74,8 @@ the owner client under the same server id the driver's row now carries.
 | GET | `/api/trips`, `/api/trips/:id` | scoped |
 | GET | `/api/expenses` | scoped |
 | GET | `/api/settlements`, `/api/settlements/:id` | scoped, with the settlement's event log |
+| POST | `/api/attachments?entityType=&entityId=&filename=&mimeType=` | signed in — the photo bytes as the body |
+| GET | `/api/attachments/<id>/content` | signed in and in scope — the photo back |
 | POST | `/api/sync/push` | signed in — batched outbox entries, scoped to the account |
 | GET | `/api/sync/changes?since=<seq>` | signed in — what changed in scope after that cursor |
 | GET | `/api/audit` | owner admin and super admin only |
@@ -142,6 +144,32 @@ with a reason. One bad entry does not stop the batch.
   A driver can only push his own rows and only his own car; an owner admin can
   push for a driver in his fleet; a super admin has to name `payload.ownerId`.
 
+## Photos
+
+A photo is uploaded as a plain binary body (no multipart), so a phone can stream
+the file straight from its own storage:
+
+```
+POST /api/attachments?entityType=expense&entityId=exp_123&filename=receipt.jpg&mimeType=image/jpeg
+body: <bytes, max 10 MB>
+→ 201 {"attachment": {"id": "att_...", "url": "/api/attachments/att_.../content", ...}}
+```
+
+The row lands in `attachments` with an R2 key, and every expense row in a sync
+answer carries its photos:
+
+```json
+"photos": [{ "id": "att_...", "url": "/api/attachments/att_.../content", "mimeType": "image/jpeg" }]
+```
+
+The download is scoped like every other read: an owner sees his fleet's photos, a
+driver only the photos of his own trips and expenses, and anyone else gets 404.
+
+Both sync answers also carry `serverTime`. The phone uses it as a clock handshake:
+`offset = serverTime − phoneClock`, and every pushed entry is stamped with
+`clientUpdatedAt + offset`, so a phone whose clock is hours off does not lose its
+own edit to the last-write-wins rule.
+
 ## Tables (`migrations/0001_init.sql`)
 
 `owners`, `drivers`, `vehicles`, `vehicle_assignments`, `commission_rules`,
@@ -158,13 +186,13 @@ guarded by a partial unique index so a trip cannot be credited twice.
 
 ## Next slice
 
-1. R2 attachment upload for expense photos, carried through the same outbox (a
-   photo waits on the phone until it can be sent, and the row syncs without it).
-2. Wire the Flutter repositories and the Angular demo to the API: a local
-   outbox table next to the existing SQLite tables, a background sync job, and a
-   sync status line the user can see. No screen may wait on the network.
-3. A server-time handshake on connect, so a phone with a wrong clock cannot lose
-   its own edit to the conflict rule.
+1. Wire the Angular demo to the same API (the Flutter app is wired already: it
+   pushes its own outbox, uploads photos and shows a sync status line).
+2. Sync the rest of the master data (owners, assignments, commission rules) and
+   the driver statement, so the owner side is complete and not just trips and
+   expenses.
+3. Retry visibility: surface a failed entry in the app with its reason instead of
+   only in the log.
 
 Deploy (wrangler + D1 create + secrets) waits for the Cloudflare account
 credentials.

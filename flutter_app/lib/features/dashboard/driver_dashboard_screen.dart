@@ -7,6 +7,7 @@ import '../../app/widgets.dart';
 import '../../database/app_database.dart';
 import '../../domain/enums.dart';
 import '../../l10n/app_localizations.dart';
+import '../settings/server_sync_status_line.dart';
 
 class DriverDashboardScreen extends ConsumerStatefulWidget {
   const DriverDashboardScreen({super.key});
@@ -61,6 +62,10 @@ class _DriverDashboardScreenState extends ConsumerState<DriverDashboardScreen> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
+              ServerSyncStatusLine(
+                controller: ref.watch(serverSyncControllerProvider),
+              ),
+              const SizedBox(height: 8),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(14),

@@ -32,6 +32,9 @@ import '../services/backup/pending_restore.dart';
 import '../services/backup/backup_restore_service.dart';
 import '../services/backup/backup_service.dart';
 import '../services/p2p/sync_coordinator.dart';
+import '../services/server_sync/server_sync_api.dart';
+import '../services/server_sync/server_sync_controller.dart';
+import '../services/server_sync/server_sync_service.dart';
 import '../services/p2p/sync_engine.dart';
 import '../services/p2p/transport/lan_signaling.dart';
 import '../services/p2p/transport/sync_session.dart';
@@ -374,3 +377,51 @@ final trackingDevicesProvider = StreamProvider(
 final commissionRulesProvider = StreamProvider(
   (ref) => ref.watch(commissionRuleRepositoryProvider).watchAll(),
 );
+
+/// Where the server replica lives, and the token this device signs in with.
+///
+/// Empty is a supported state: the phone then works entirely on its own, which
+/// is what it does before an owner sets a server up.
+class ServerSyncConfig {
+  const ServerSyncConfig({this.baseUrl, this.token});
+
+  final String? baseUrl;
+  final String? token;
+
+  bool get enabled =>
+      (baseUrl ?? '').trim().isNotEmpty && (token ?? '').trim().isNotEmpty;
+}
+
+final serverSyncConfigProvider = Provider<ServerSyncConfig>(
+  (ref) => const ServerSyncConfig(),
+);
+
+final serverSyncApiProvider = Provider<ServerSyncApi?>((ref) {
+  final config = ref.watch(serverSyncConfigProvider);
+  if (!config.enabled) return null;
+  return ServerSyncApi(
+    baseUrl: config.baseUrl!.trim(),
+    token: config.token!.trim(),
+  );
+});
+
+final serverSyncServiceProvider = Provider<ServerSyncService?>((ref) {
+  final api = ref.watch(serverSyncApiProvider);
+  if (api == null) return null;
+  return ServerSyncService(
+    db: ref.watch(databaseProvider),
+    api: api,
+    clock: ref.watch(clockProvider),
+    deviceId: ref.watch(deviceIdProvider) ?? 'local',
+  );
+});
+
+/// The background replica job. Null when no server is configured.
+final serverSyncControllerProvider = Provider<ServerSyncController?>((ref) {
+  final service = ref.watch(serverSyncServiceProvider);
+  if (service == null) return null;
+  final controller = ServerSyncController(service: service);
+  controller.start();
+  ref.onDispose(controller.dispose);
+  return controller;
+});

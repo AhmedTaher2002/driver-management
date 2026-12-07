@@ -10,6 +10,12 @@ database_name = "fleet"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 
+# Photos. Created on the account when the database is created; local
+# development uses wrangler's local R2 directory.
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "fleet-attachments"
+
 [vars]
 SESSION_TTL_HOURS = "720"
 PBKDF2_ITERATIONS = "120000"

@@ -7,6 +7,7 @@ import '../domain/enums.dart';
 import 'tables/finance_tables.dart';
 import 'tables/master_data_tables.dart';
 import 'tables/operations_tables.dart';
+import 'tables/server_sync_tables.dart';
 import 'tables/sync_tables.dart';
 import 'tables/system_tables.dart';
 import 'tables/tracking_tables.dart';
@@ -52,6 +53,9 @@ part 'app_database.g.dart';
     SyncInbox,
     SyncHistory,
     SyncConflicts,
+    // Server replica
+    ServerSyncState,
+    ServerIdMap,
     // System
     AuditLogs,
     BackupHistory,
@@ -62,7 +66,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -76,6 +80,14 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(maintenanceRecords);
         await m.createTable(tollCards);
         await m.addColumn(expenses, expenses.tollCardId);
+      }
+      if (from < 7) {
+        // v7 added the connection to the server replica: where the pull got to,
+        // the measured clock offset, and the local-id to server-id map. Photos
+        // also learn the URL the server serves them from.
+        await m.createTable(serverSyncState);
+        await m.createTable(serverIdMap);
+        await m.addColumn(attachments, attachments.remoteUrl);
       }
       if (from < 6) {
         // v6 added statement settlement marks: a line of the driver statement

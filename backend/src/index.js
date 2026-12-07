@@ -31,6 +31,7 @@ import {
   listVehicles,
 } from './repos.js';
 import { canReadAudit } from './scope.js';
+import { downloadAttachment, uploadAttachment } from './attachments.js';
 import { pullChanges, pushEntries } from './sync.js';
 
 const CORS = {
@@ -192,6 +193,29 @@ async function route(env, request) {
         limit: params.get('limit'),
       });
       return json({ expenses });
+    })(env, request);
+  }
+
+  if (path === '/api/attachments' && request.method === 'POST') {
+    return authenticated(async (env2, request2, account) => {
+      try {
+        return json(await uploadAttachment(env2, account, request2), 201);
+      } catch (error) {
+        if (error?.status) return fail(error.status, 'attachment_rejected', error.message);
+        throw error;
+      }
+    })(env, request);
+  }
+
+  const attachmentMatch = /^\/api\/attachments\/([^/]+)\/content$/.exec(path);
+  if (attachmentMatch) {
+    return authenticated(async (env2, _request, account) => {
+      try {
+        return await downloadAttachment(env2, account, attachmentMatch[1]);
+      } catch (error) {
+        if (error?.status) return fail(error.status, 'attachment_missing', error.message);
+        throw error;
+      }
     })(env, request);
   }
 

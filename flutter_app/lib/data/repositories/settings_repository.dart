@@ -17,6 +17,10 @@ class SettingsKeys {
   static const etrackAccountName = 'etrack.accountName';
   static const schemaInstalledAt = 'db.installedAt';
 
+  /// The server replica. Empty means this device runs on its own.
+  static const serverSyncBaseUrl = 'server.baseUrl';
+  static const serverSyncToken = 'server.token';
+
   /// Salted PBKDF2 hash of the fleet admin's PIN. Kept with the fleet data so
   /// the admin can unlock a role change on any device of the fleet.
   static const adminPinHash = 'auth.adminPinHash';
