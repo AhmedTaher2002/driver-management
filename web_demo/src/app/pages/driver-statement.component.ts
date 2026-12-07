@@ -9,8 +9,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { StoreService } from '../data/store.service';
 import { Expense, LedgerEntry, Trip } from '../data/models';
 
-interface StatementDay {
-  date: string;
+interface StatementDay {  date: string;
   trips: Trip[];
   expenses: Expense[];
   entries: LedgerEntry[];
@@ -23,6 +22,11 @@ interface StatementDay {
   payments: number;
   net: number;
 }
+
+type Detail =
+  | { kind: 'trip'; trip: Trip }
+  | { kind: 'expense'; expense: Expense }
+  | { kind: 'entry'; entry: LedgerEntry };
 
 /** كشف حساب السواق: رحلات ومصاريف وحركات الدفتر، يوم بيوم، بحساب ظاهر. */
 @Component({
@@ -119,7 +123,7 @@ interface StatementDay {
                 </thead>
                 <tbody>
                   @for (trip of day.trips; track trip.id) {
-                    <tr>
+                    <tr class="row-click" (click)="detail.set({ kind: 'trip', trip })">
                       <td>{{ trip.number }}</td>
                       <td>{{ trip.date.slice(11) }}</td>
                       <td>{{ money(trip.price) }}</td>
@@ -143,7 +147,7 @@ interface StatementDay {
                 </thead>
                 <tbody>
                   @for (expense of day.expenses; track expense.id) {
-                    <tr>
+                    <tr class="row-click" (click)="detail.set({ kind: 'expense', expense })">
                       <td>
                         @if (expense.photo) {
                           <button class="photo-thumb" (click)="openPhoto(expense)">
@@ -179,7 +183,7 @@ interface StatementDay {
                 </thead>
                 <tbody>
                   @for (entry of day.entries; track entry.id) {
-                    <tr>
+                    <tr class="row-click" (click)="detail.set({ kind: 'entry', entry })">
                       <td>{{ ledgerLabel(entry.type) }}</td>
                       <td>{{ money(entry.amount) }}</td>
                     </tr>
@@ -223,6 +227,53 @@ interface StatementDay {
             {{ current.photo?.name }} — متصورة {{ current.photo?.capturedAt }}
           </div>
           <button mat-flat-button color="primary" (click)="photo.set(null)">إغلاق</button>
+        </div>
+      </div>
+    }
+
+    @if (detail(); as d) {
+      <div class="lightbox" (click)="detail.set(null)">
+        <div class="lightbox-inner detail-card" (click)="$event.stopPropagation()">
+          @switch (d.kind) {
+            @case ('trip') {
+              <h3>تفاصيل الرحلة {{ d.trip.number }}</h3>
+              <div class="detail-grid">
+                <span>الخط</span><strong>{{ d.trip.from }} ← {{ d.trip.to }}</strong>
+                <span>الوقت</span><strong>{{ d.trip.date }}</strong>
+                <span>المسافة</span><strong>{{ d.trip.distanceKm }} كم</strong>
+                <span>سعر الرحلة</span><strong>{{ money(d.trip.price) }}</strong>
+                <span>العمولة</span><strong>{{ money(d.trip.commission) }}</strong>
+                <span>السواق</span><strong>{{ driverNameFor(d.trip.driverId) }}</strong>
+                <span>الحالة</span><strong>{{ d.trip.status === 'approved' ? 'معتمدة' : d.trip.status === 'pending' ? 'بانتظار الاعتماد' : 'مرفوضة' }}</strong>
+                <span>المصدر</span><strong>{{ d.trip.source }}</strong>
+              </div>
+            }
+            @case ('expense') {
+              <h3>تفاصيل المصروف</h3>
+              <div class="detail-grid">
+                <span>النوع</span><strong>{{ d.expense.category }}</strong>
+                <span>المبلغ</span><strong>{{ money(d.expense.amount) }}</strong>
+                <span>التاريخ</span><strong>{{ d.expense.date }}</strong>
+                <span>الملاحظة</span><strong>{{ d.expense.note || '—' }}</strong>
+                <span>الحالة</span><strong>{{ d.expense.status === 'approved' ? 'معتمد' : d.expense.status === 'pending' ? 'بانتظار الموافقة' : 'مرفوض' }}</strong>
+                <span>الصورة</span><strong>{{ d.expense.photo ? d.expense.photo.name + ' — متصورة ' + d.expense.photo.capturedAt : 'من غير صورة' }}</strong>
+              </div>
+              @if (d.expense.photo) {
+                <img class="detail-photo" src="receipt.svg" alt="صورة المصروف" />
+              }
+            }
+            @case ('entry') {
+              <h3>حركة دفتر</h3>
+              <div class="detail-grid">
+                <span>النوع</span><strong>{{ ledgerLabel(d.entry.type) }}</strong>
+                <span>المبلغ</span><strong>{{ money(d.entry.amount) }}</strong>
+                <span>التاريخ</span><strong>{{ d.entry.date }}</strong>
+                <span>الملاحظة</span><strong>{{ d.entry.note || '—' }}</strong>
+                <span>الحالة</span><strong>{{ d.entry.status === 'approved' ? 'معتمد' : d.entry.status === 'pending' ? 'بانتظار الموافقة' : 'مرفوض' }}</strong>
+              </div>
+            }
+          }
+          <button mat-flat-button color="primary" (click)="detail.set(null)">إغلاق</button>
         </div>
       </div>
     }
@@ -292,6 +343,38 @@ interface StatementDay {
         object-fit: cover;
         border-radius: 6px;
         display: block;
+      }
+      .row-click {
+        cursor: pointer;
+      }
+      .row-click:hover {
+        background: #f3f6fa;
+      }
+      .detail-card {
+        width: min(520px, 92vw) !important;
+        max-width: 92vw !important;
+        box-sizing: border-box;
+      }
+      .detail-card h3 {
+        margin: 0 0 8px;
+        font-size: 16px;
+        text-align: center;
+      }
+      .detail-grid {
+        display: grid !important;
+        grid-template-columns: 110px 1fr !important;
+        gap: 6px 14px;
+        width: 100%;
+        font-size: 13px;
+        text-align: right;
+      }
+      .detail-grid span {
+        color: #666;
+      }
+      .detail-photo {
+        max-width: 220px;
+        border-radius: 8px;
+        margin-top: 8px;
       }
       .total-row {
         display: flex;
@@ -380,6 +463,12 @@ export class DriverStatementComponent {
   readonly from = signal(this.monthStart());
   readonly to = signal(this.monthEnd());
   readonly photo = signal<Expense | null>(null);
+  readonly detail = signal<Detail | null>(null);
+
+  driverNameFor(id: string | null): string {
+    if (!id) return '—';
+    return this.store.drivers().find((row) => row.id === id)?.name ?? id;
+  }
 
   private monthStart(): string {
     const now = new Date();

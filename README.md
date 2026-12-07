@@ -88,6 +88,8 @@ instead of shipping silently on one side.
 | Expenses (+ same-day camera-only photo rule) | yes | yes | Web camera depends on the browser, no camera in the headless demo |
 | Accounts / ledger | yes | accounts only | Flutter adds `/admin/ledger-entry` |
 | Approvals, settlement, commission, driver statement, vehicle account | yes | not yet | Flutter admin routes |
+| Driver statement (day grouping, expense photos, period net with arithmetic, PDF / print) | yes | yes | Flutter: PDF via `pdf`+`printing`; web: `window.print()` |
+| Statement drill-down (tap trip / expense / ledger entry for its full detail) | yes | yes | Expense detail shows the photo full size and its approval state |
 | Toll cards (admin + driver) | yes | driver only | Flutter `/admin/toll-cards` |
 | Road entries (`/admin/entries`) | yes | not yet | |
 | Reports | yes | yes | |

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../app/widgets.dart';
 import '../../core/money/money.dart';
+import '../../database/app_database.dart';
 import '../../data/repositories/driver_statement_repository.dart';
 import '../../domain/enums.dart';
 import '../../l10n/app_localizations.dart';
@@ -291,7 +292,12 @@ class _DriverStatementScreenState extends ConsumerState<DriverStatementScreen> {
                         icon: Icons.inbox_outlined,
                       )
                     else
-                      for (final day in statement.days) _DayCard(day: day),
+                      for (final day in statement.days)
+                        _DayCard(
+                          day: day,
+                          driverName: driverName,
+                          vehicleName: vehicleName,
+                        ),
                     const SizedBox(height: 12),
                     _PeriodTotals(statement: statement),
                     const SizedBox(height: 16),
@@ -334,9 +340,11 @@ class _DriverStatementScreenState extends ConsumerState<DriverStatementScreen> {
 /// One day of the statement: trips, expenses with their photos, ledger
 /// movements, and the day's net.
 class _DayCard extends StatelessWidget {
-  const _DayCard({required this.day});
+  const _DayCard({required this.day, this.driverName, this.vehicleName});
 
   final StatementDay day;
+  final String? driverName;
+  final String? vehicleName;
 
   @override
   Widget build(BuildContext context) {
@@ -378,34 +386,44 @@ class _DayCard extends StatelessWidget {
                 ),
               ),
               for (final trip in day.trips)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              trip.tripNumber,
-                              style: const TextStyle(fontSize: 13),
-                            ),
-                            Text(
-                              '${l10n.t('tripPrice')}: '
-                              '${Money(trip.tripPriceMinor, trip.currency).format(withSymbol: true)}',
-                              style: const TextStyle(fontSize: 11),
-                            ),
-                          ],
+                InkWell(
+                  onTap: () => _showTripDetail(
+                    context,
+                    trip,
+                    driverName: driverName,
+                    vehicleName: vehicleName,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                trip.tripNumber,
+                                style: const TextStyle(fontSize: 13),
+                              ),
+                              Text(
+                                '${l10n.t('tripPrice')}: '
+                                '${Money(trip.tripPriceMinor, trip.currency).format(withSymbol: true)}',
+                                style: const TextStyle(fontSize: 11),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      Text(
-                        Money(
-                          trip.commissionAmountMinor ?? 0,
-                          trip.currency,
-                        ).display(l10n),
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                    ],
+                        Text(
+                          Money(
+                            trip.commissionAmountMinor ?? 0,
+                            trip.currency,
+                          ).display(l10n),
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(Icons.chevron_right, size: 16),
+                      ],
+                    ),
                   ),
                 ),
             ],
@@ -419,65 +437,87 @@ class _DayCard extends StatelessWidget {
                 ),
               ),
               for (final expense in day.expenses)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    children: [
-                      _ExpensePhotos(expenseId: expense.id),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              expense.description?.trim().isNotEmpty == true
-                                  ? expense.description!.trim()
-                                  : expenseCategoryLabel(l10n, expense.category),
-                              style: const TextStyle(fontSize: 13),
-                            ),
-                            if (expense.approvalStatus ==
-                                ApprovalStatus.pending)
+                InkWell(
+                  onTap: () => _showExpenseDetail(
+                    context,
+                    expense,
+                    driverName: driverName,
+                    vehicleName: vehicleName,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        _ExpensePhotos(expenseId: expense.id),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
                               Text(
-                                l10n.t('pendingApproval'),
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  color: theme.colorScheme.error,
-                                ),
+                                expense.description?.trim().isNotEmpty == true
+                                    ? expense.description!.trim()
+                                    : expenseCategoryLabel(
+                                        l10n,
+                                        expense.category,
+                                      ),
+                                style: const TextStyle(fontSize: 13),
                               ),
-                          ],
+                              if (expense.approvalStatus ==
+                                  ApprovalStatus.pending)
+                                Text(
+                                  l10n.t('pendingApproval'),
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: theme.colorScheme.error,
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
-                      ),
-                      Text(
-                        Money(
-                          expense.amountMinor,
-                          expense.currency,
-                        ).display(l10n),
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                    ],
+                        Text(
+                          Money(
+                            expense.amountMinor,
+                            expense.currency,
+                          ).display(l10n),
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(Icons.chevron_right, size: 16),
+                      ],
+                    ),
                   ),
                 ),
             ],
             if (day.entries.isNotEmpty) ...[
               const SizedBox(height: 8),
               for (final entry in day.entries)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        transactionTypeLabel(l10n, entry.transactionType),
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                      Text(
-                        Money(
-                          entry.amountMinor.abs(),
-                          entry.currency,
-                        ).format(withSymbol: true),
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    ],
+                InkWell(
+                  onTap: () => _showEntryDetail(context, entry),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          transactionTypeLabel(l10n, entry.transactionType),
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        Row(
+                          children: [
+                            Text(
+                              Money(
+                                entry.amountMinor.abs(),
+                                entry.currency,
+                              ).format(withSymbol: true),
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(Icons.chevron_right, size: 14),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
             ],
@@ -684,4 +724,325 @@ class _Line extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A local time as HH:mm.
+String _clockOf(int? millis) {
+  if (millis == null) return '—';
+  final local = DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true)
+      .toLocal();
+  final hour = local.hour.toString().padLeft(2, '0');
+  final minute = local.minute.toString().padLeft(2, '0');
+  return '$hour:$minute';
+}
+
+/// A local day and time, so a drill-down shows when the line happened.
+String _momentOf(int? millis) {
+  if (millis == null) return '—';
+  final local = DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true)
+      .toLocal();
+  return '${formatDay(local)} ${_clockOf(millis)}';
+}
+
+/// Opens one attachment photo full size.
+void _showPhoto(BuildContext context, File file) {
+  showDialog<void>(
+    context: context,
+    builder: (context) => Dialog(
+      backgroundColor: Colors.black,
+      insetPadding: const EdgeInsets.all(12),
+      child: Stack(
+        children: [
+          InteractiveViewer(maxScale: 5, child: Center(child: Image.file(file))),
+          Positioned(
+            top: 4,
+            right: 4,
+            child: IconButton(
+              icon: const Icon(Icons.close, color: Colors.white),
+              onPressed: () => Navigator.pop(context),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+Future<void> _showDetailSheet(
+  BuildContext context,
+  String title,
+  List<Widget> children,
+) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (context) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.6,
+      maxChildSize: 0.95,
+      builder: (context, controller) => ListView(
+        controller: controller,
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        children: [
+          Text(
+            title,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 12),
+          ...children,
+        ],
+      ),
+    ),
+  );
+}
+
+class _DetailRow extends StatelessWidget {
+  const _DetailRow(this.label, this.value, {this.bold = false});
+
+  final String label;
+  final String value;
+  final bool bold;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 110,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: bold ? FontWeight.w700 : null,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Everything the trip line stands for: route, times, distance, money, driver.
+void _showTripDetail(
+  BuildContext context,
+  Trip trip, {
+  String? driverName,
+  String? vehicleName,
+}) {
+  final l10n = AppLocalizations.of(context);
+  final route =
+      '${trip.loadingLocation?.trim().isNotEmpty == true ? trip.loadingLocation : '—'}'
+      ' → '
+      '${trip.unloadingLocation?.trim().isNotEmpty == true ? trip.unloadingLocation : '—'}';
+  _showDetailSheet(context, '${l10n.t('tripDetails')} · ${trip.tripNumber}', [
+    _DetailRow(l10n.t('route'), route),
+    _DetailRow(l10n.t('startLabel'), _momentOf(trip.startTime)),
+    _DetailRow(l10n.t('endLabel'), _momentOf(trip.endTime)),
+    _DetailRow(
+      l10n.t('distanceLabel'),
+      '${(trip.distanceMeters / 1000).toStringAsFixed(1)} ${l10n.t('kmLabel')}',
+    ),
+    _DetailRow(
+      l10n.t('tripPrice'),
+      Money(trip.tripPriceMinor, trip.currency).format(withSymbol: true),
+    ),
+    _DetailRow(
+      l10n.t('commissionLabel'),
+      Money(
+        trip.commissionAmountMinor ?? 0,
+        trip.currency,
+      ).format(withSymbol: true),
+    ),
+    _DetailRow(l10n.t('driverLabel'), driverName ?? trip.driverId ?? '—'),
+    _DetailRow(l10n.t('carLabel'), vehicleName ?? trip.vehicleId),
+    _DetailRow(l10n.t('statusLabel'), tripStatusLabel(l10n, trip.status)),
+    _DetailRow(
+      l10n.t('settledState'),
+      trip.settledAt == null
+          ? l10n.t('settledNo')
+          : '${l10n.t('settledYes')} · ${_momentOf(trip.settledAt)}',
+    ),
+    if (trip.notes?.trim().isNotEmpty == true)
+      _DetailRow(l10n.t('notesLabel'), trip.notes!.trim()),
+  ]);
+}
+
+/// The expense line with its photo and where its approval stands.
+void _showExpenseDetail(
+  BuildContext context,
+  Expense expense, {
+  String? driverName,
+  String? vehicleName,
+}) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (context) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.7,
+      maxChildSize: 0.95,
+      builder: (context, controller) => _ExpenseDetail(
+        expense: expense,
+        driverName: driverName,
+        vehicleName: vehicleName,
+        controller: controller,
+      ),
+    ),
+  );
+}
+
+class _ExpenseDetail extends ConsumerWidget {
+  const _ExpenseDetail({
+    required this.expense,
+    required this.controller,
+    this.driverName,
+    this.vehicleName,
+  });
+
+  final Expense expense;
+  final ScrollController controller;
+  final String? driverName;
+  final String? vehicleName;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return FutureBuilder(
+      future: ref
+          .read(attachmentRepositoryProvider)
+          .listFor(AttachmentOwnerType.expense, expense.id),
+      builder: (context, snapshot) {
+        final photos = snapshot.data ?? const [];
+        return ListView(
+          controller: controller,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          children: [
+            Text(
+              l10n.t('expenseDetails'),
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 12),
+            _DetailRow(
+              l10n.t('typeLabel'),
+              expenseCategoryLabel(l10n, expense.category),
+            ),
+            _DetailRow(
+              l10n.t('amountLabel'),
+              Money(
+                expense.amountMinor,
+                expense.currency,
+              ).format(withSymbol: true),
+              bold: true,
+            ),
+            _DetailRow(l10n.t('dateLabel'), _momentOf(expense.expenseDate)),
+            _DetailRow(
+              l10n.t('approvalState'),
+              approvalStatusLabel(l10n, expense.approvalStatus),
+            ),
+            if (expense.rejectionReason?.trim().isNotEmpty == true)
+              _DetailRow(
+                l10n.t('rejectionReason'),
+                expense.rejectionReason!.trim(),
+              ),
+            if (expense.reviewedAt != null)
+              _DetailRow(
+                l10n.t('reviewedAtLabel'),
+                _momentOf(expense.reviewedAt),
+              ),
+            _DetailRow(l10n.t('driverLabel'), driverName ?? expense.driverId ?? '—'),
+            _DetailRow(l10n.t('carLabel'), vehicleName ?? expense.vehicleId ?? '—'),
+            if (expense.tripId != null)
+              _DetailRow(l10n.t('linkedTrip'), expense.tripId!),
+            if (expense.description?.trim().isNotEmpty == true)
+              _DetailRow(l10n.t('notesLabel'), expense.description!.trim()),
+            const SizedBox(height: 12),
+            Text(
+              '${l10n.t('photoLabel')} (${photos.length})',
+              style: TextStyle(
+                fontSize: 12,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            if (photos.isEmpty)
+              Text(
+                l10n.t('noPhoto'),
+                style: const TextStyle(fontSize: 12),
+              )
+            else
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final row in photos)
+                    InkWell(
+                      onTap: () => _showPhoto(context, File(row.localPath)),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.file(
+                          File(row.localPath),
+                          width: 120,
+                          height: 120,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stack) => Container(
+                            width: 120,
+                            height: 120,
+                            color: theme.colorScheme.surfaceContainerHighest,
+                            child: const Icon(Icons.broken_image, size: 24),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// One ledger movement: its type, signed amount, date and note.
+void _showEntryDetail(BuildContext context, FinancialTransaction entry) {
+  final l10n = AppLocalizations.of(context);
+  final sign = entry.amountMinor >= 0 ? '+' : '−';
+  _showDetailSheet(context, l10n.t('entryDetails'), [
+    _DetailRow(
+      l10n.t('typeLabel'),
+      transactionTypeLabel(l10n, entry.transactionType),
+    ),
+    _DetailRow(
+      l10n.t('amountLabel'),
+      '$sign ${Money(entry.amountMinor.abs(), entry.currency).format(withSymbol: true)}',
+      bold: true,
+    ),
+    _DetailRow(l10n.t('dateLabel'), _momentOf(entry.transactionDate)),
+    _DetailRow(
+      l10n.t('approvalState'),
+      approvalStatusLabel(l10n, entry.approvalStatus),
+    ),
+    if (entry.relatedTripId != null)
+      _DetailRow(l10n.t('linkedTrip'), entry.relatedTripId!),
+    if (entry.description?.trim().isNotEmpty == true)
+      _DetailRow(l10n.t('notesLabel'), entry.description!.trim()),
+  ]);
 }
