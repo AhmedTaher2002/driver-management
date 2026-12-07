@@ -30,7 +30,7 @@ const driverRow = (row) => ({
   version: row.version,
 });
 
-const tripRow = (row) => ({
+export const tripRow = (row) => ({
   id: row.id,
   ownerId: row.owner_id,
   vehicleId: row.vehicle_id,
@@ -51,7 +51,7 @@ const tripRow = (row) => ({
   version: row.version,
 });
 
-const expenseRow = (row) => ({
+export const expenseRow = (row) => ({
   id: row.id,
   ownerId: row.owner_id,
   tripId: row.trip_id,
@@ -153,6 +153,7 @@ function periodFilters(from, to, column) {
 
 export async function listTrips(env, account, query = {}) {
   const extra = periodFilters(query.from, query.to, 'start_time');
+  extra.push({ sql: 'deleted_at IS NULL', params: [] });
   if (query.status) extra.push({ sql: 'status = ?', params: [query.status] });
   if (query.vehicleId) extra.push({ sql: 'vehicle_id = ?', params: [query.vehicleId] });
   if (query.driverId) extra.push({ sql: 'driver_id = ?', params: [query.driverId] });
@@ -169,6 +170,7 @@ export async function listTrips(env, account, query = {}) {
 export async function getTrip(env, account, id) {
   const where = buildWhere(tenantScope(account, 'trips'), [
     { sql: 'id = ?', params: [id] },
+    { sql: 'deleted_at IS NULL', params: [] },
   ]);
   const row = await env.DB.prepare(`SELECT * FROM trips WHERE ${where.sql}`)
     .bind(...where.params)
@@ -178,6 +180,7 @@ export async function getTrip(env, account, id) {
 
 export async function listExpenses(env, account, query = {}) {
   const extra = periodFilters(query.from, query.to, 'expense_date');
+  extra.push({ sql: 'deleted_at IS NULL', params: [] });
   if (query.status) extra.push({ sql: 'approval_status = ?', params: [query.status] });
   if (query.vehicleId) extra.push({ sql: 'vehicle_id = ?', params: [query.vehicleId] });
   if (query.driverId) extra.push({ sql: 'driver_id = ?', params: [query.driverId] });

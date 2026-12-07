@@ -31,6 +31,7 @@ import {
   listVehicles,
 } from './repos.js';
 import { canReadAudit } from './scope.js';
+import { pullChanges, pushEntries } from './sync.js';
 
 const CORS = {
   'access-control-allow-origin': '*',
@@ -191,6 +192,30 @@ async function route(env, request) {
         limit: params.get('limit'),
       });
       return json({ expenses });
+    })(env, request);
+  }
+
+  if (path === '/api/sync/push' && request.method === 'POST') {
+    return authenticated(async (env2, request2, account) => {
+      const body = await readJson(request2);
+      try {
+        return json(await pushEntries(env2, account, body));
+      } catch (error) {
+        if (error?.status === 400) return fail(400, error.code ?? 'bad_request', error.message);
+        throw error;
+      }
+    })(env, request);
+  }
+
+  if (path === '/api/sync/changes') {
+    return authenticated(async (env2, request2, account) => {
+      const params = query(request2);
+      return json(
+        await pullChanges(env2, account, {
+          since: toMillis(params.get('since')),
+          limit: params.get('limit'),
+        }),
+      );
     })(env, request);
   }
 

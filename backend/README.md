@@ -1,8 +1,15 @@
 # fleet-api
 
 The backend for the fleet app: Cloudflare Worker + D1 (SQLite) + R2 for photos.
-This is the first slice — schema, auth, and server-side tenant scoping. Nothing is
-deployed yet; everything runs locally with `wrangler dev` and a local D1 file.
+
+The phone is the primary store. Every screen reads and writes the phone's own
+SQLite database and works with no connection at all; this server is the replica
+that lets the owner see what the driver recorded. Nothing here is on the path of
+opening a screen or saving an entry.
+
+Two slices so far: schema, auth and server-side tenant scoping; then sync (push an
+outbox, pull a change feed). Nothing is deployed yet; everything runs locally with
+`wrangler dev` and a local D1 file.
 
 ## Run it locally
 
@@ -44,8 +51,15 @@ npm test   # node --test test/*.test.mjs
 The suite calls the Worker's `fetch` directly with a real `Request` and a D1
 binding backed by SQLite in the test process (`test/helpers/d1.mjs`), with the
 real `migrations/*.sql` applied (`test/helpers/migrate.mjs`). No mocks of the
-database and no extra test dependency. Ten tests, all about one question: can
-account X reach account Y's rows?
+database and no extra test dependency.
+
+Twenty-two tests. Ten are about one question: can account X reach account Y's
+rows? Twelve are the sync proof, run as two real clients against one server
+(`test/helpers/client.mjs`): each client keeps its own SQLite database, its own
+outbox and its own cursor, and talks to the Worker over requests. A trip recorded
+on the driver client while `online = false` stays in its outbox, the owner client
+does not see it, and once the driver comes back online the same trip appears on
+the owner client under the same server id the driver's row now carries.
 
 ## Endpoints
 
@@ -60,6 +74,8 @@ account X reach account Y's rows?
 | GET | `/api/trips`, `/api/trips/:id` | scoped |
 | GET | `/api/expenses` | scoped |
 | GET | `/api/settlements`, `/api/settlements/:id` | scoped, with the settlement's event log |
+| POST | `/api/sync/push` | signed in — batched outbox entries, scoped to the account |
+| GET | `/api/sync/changes?since=<seq>` | signed in — what changed in scope after that cursor |
 | GET | `/api/audit` | owner admin and super admin only |
 
 ## Scoping
@@ -79,6 +95,53 @@ Auth is email or phone plus a password hashed with PBKDF2-SHA256 (WebCrypto,
 per-account salt and iteration count). The bearer token is random, only its
 SHA-256 is stored, and logout revokes it.
 
+## Sync
+
+A device records a trip or an expense locally and queues it in its own outbox.
+When it has a connection it posts the outbox to `/api/sync/push`:
+
+```json
+{
+  "deviceId": "dev_driver_a1",
+  "entries": [
+    {
+      "clientId": "c_9f3...",
+      "entity": "trip",
+      "op": "upsert",
+      "clientUpdatedAt": 1796686000000,
+      "payload": { "vehicleId": "veh_a1", "startTime": 1796680000000, "priceMinor": 240000 }
+    }
+  ]
+}
+```
+
+Each entry is answered on its own: `applied`, `duplicate`, `stale` or `rejected`
+with a reason. One bad entry does not stop the batch.
+
+- **Identity.** `(deviceId, clientId)` is the idempotency key. The first push
+  stores which server row the entry became in `sync_client_ids`, so a retry after
+  a lost response answers `duplicate` with that same row instead of creating a
+  second trip. The phone writes that server id onto its local row, so an entry
+  made offline keeps its identity when it lands.
+- **Pull.** `GET /api/sync/changes?since=<cursor>` returns what changed after the
+  cursor the device stored, oldest first, plus the new cursor. `since=0` is the
+  first pull and returns a snapshot of everything in scope. Deletes travel as
+  tombstones (`op: "delete"`) and rows are soft-deleted (`deleted_at`), so a
+  device that was offline for a week learns about them.
+- **Conflicts.** Last write wins on `clientUpdatedAt` against the row's
+  `updated_at`, which the server sets from its own clock. An entry older than what
+  the server already has comes back `stale` with the server row, and the client
+  takes that row. A phone with a badly wrong clock can therefore lose its own
+  edit; the honest fix is a server-time handshake on connect, which is not in this
+  slice.
+- **What sync does not do.** It captures trips and expenses; it does not approve
+  them. A pushed trip may only be `draft`, `pending_review` or `cancelled`, and a
+  pushed expense is always `pending`. Approving a trip is what creates a
+  commission, and that stays out of the sync path so the money model is unchanged.
+- **Tenant.** The owner comes from the signed-in account, never from the payload.
+  A driver can only push his own rows and only his own car; an owner admin can
+  push for a driver in his fleet; a super admin has to name `payload.ownerId`.
+
 ## Tables (`migrations/0001_init.sql`)
 
 `owners`, `drivers`, `vehicles`, `vehicle_assignments`, `commission_rules`,
@@ -86,21 +149,22 @@ SHA-256 is stored, and logout revokes it.
 `driver_financial_accounts`, `financial_transactions`, `statement_settlements`,
 `statement_settlement_events`, `audit_logs`.
 
+`migrations/0002_sync.sql` adds `deleted_at` on trips and expenses, plus
+`sync_devices`, `sync_client_ids` and `sync_changes`.
+
 Every tenant row carries `owner_id`. Money is integer minor units (piasters) and
 the ledger is append-only; a commission row is created only on trip approval,
 guarded by a partial unique index so a trip cannot be credited twice.
 
 ## Next slice
 
-1. Sync: an outbox push (`POST /api/sync/push`) and a changes pull
-   (`GET /api/sync/changes?since=`), with the client keeping a local id map so an
-   entry made offline keeps its identity when it lands.
-2. R2 attachment upload (presigned or through the Worker) for expense photos.
-3. Wire the Flutter repositories and the Angular demo to the API.
-
-Acceptance for the sync slice is a two-client test: a trip or expense recorded on
-a driver device shows up on the owner's device, and entries made offline upload
-when the connection returns.
+1. R2 attachment upload for expense photos, carried through the same outbox (a
+   photo waits on the phone until it can be sent, and the row syncs without it).
+2. Wire the Flutter repositories and the Angular demo to the API: a local
+   outbox table next to the existing SQLite tables, a background sync job, and a
+   sync status line the user can see. No screen may wait on the network.
+3. A server-time handshake on connect, so a phone with a wrong clock cannot lose
+   its own edit to the conflict rule.
 
 Deploy (wrangler + D1 create + secrets) waits for the Cloudflare account
 credentials.
