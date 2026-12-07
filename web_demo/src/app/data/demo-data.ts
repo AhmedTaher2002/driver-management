@@ -32,8 +32,8 @@ export const DEMO_TRIPS: Trip[] = [
 ];
 
 export const DEMO_EXPENSES: Expense[] = [
-  { id: 'exp-1', driverId: 'drv-1', tripId: 'trp-1', category: 'وقود', amount: 4500, date: '2026-12-01', status: 'approved', note: 'تموين كامل' },
-  { id: 'exp-2', driverId: 'drv-1', tripId: 'trp-1', category: 'طرق', amount: 35, date: '2026-12-01', status: 'approved', note: 'كارت الطريق' },
+  { id: 'exp-1', driverId: 'drv-1', tripId: 'trp-1', category: 'وقود', amount: 4500, date: '2026-12-01', status: 'approved', note: 'تموين كامل', photo: { name: 'pump-20261201.jpg', capturedAt: '2026-12-01T06:42:00' } },
+  { id: 'exp-2', driverId: 'drv-1', tripId: 'trp-1', category: 'طرق', amount: 35, date: '2026-12-01', status: 'approved', note: 'كارت الطريق', photo: { name: 'toll-20261201.jpg', capturedAt: '2026-12-01T07:05:00' } },
   { id: 'exp-3', driverId: 'drv-2', tripId: 'trp-3', category: 'صيانة', amount: 1200, date: '2026-12-03', status: 'pending', note: 'تغيير زيت' },
   { id: 'exp-4', driverId: 'drv-2', tripId: 'trp-4', category: 'طعام', amount: 80, date: '2026-12-03', status: 'approved', note: '' },
   { id: 'exp-5', driverId: 'drv-1', tripId: 'trp-5', category: 'طرق', amount: 150, date: '2026-12-04', status: 'pending', note: 'رسوم طريق' },

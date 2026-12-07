@@ -30,6 +30,8 @@ dependencies:
   flutter_map: ^8.4.0
   latlong2: ^0.10.1
   image_picker: ^1.2.4
+  pdf: ^3.13.1
+  printing: ^5.15.1
 
 hooks:
   user_defines:

@@ -56,6 +56,7 @@ void main() {
         ),
       ],
       transactions: const [],
+      expenses: const [],
       balanceMinor: -30000,
     );
 
