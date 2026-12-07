@@ -103,7 +103,48 @@ type Detail =
           <p>مفيش حركة للسواق ده في الفترة المختارة.</p>
         </mat-card>
       } @else {
-        @for (day of days(); track day.date) {
+        <mat-card class="card">
+          <div class="filter-bar">
+            <button
+              mat-stroked-button
+              [class.active]="settlementFilter() === 'all'"
+              (click)="settlementFilter.set('all')"
+            >
+              الكل
+            </button>
+            <button
+              mat-stroked-button
+              [class.active]="settlementFilter() === 'settled'"
+              (click)="settlementFilter.set('settled')"
+            >
+              محسوب
+            </button>
+            <button
+              mat-stroked-button
+              [class.active]="settlementFilter() === 'open'"
+              (click)="settlementFilter.set('open')"
+            >
+              غير محسوب
+            </button>
+            <button mat-button (click)="historyOpen.set(true)">سجل الحساب</button>
+          </div>
+          <div class="total-row">
+            <span>تم الحساب ({{ settledTotals().count }})</span>
+            <strong>{{ money(settledTotals().total) }}</strong>
+          </div>
+          <div class="total-row">
+            <span>غير محسوب ({{ openTotals().count }})</span>
+            <strong>{{ money(openTotals().total) }}</strong>
+          </div>
+        </mat-card>
+
+        @if (filteredDays().length === 0) {
+          <mat-card class="card">
+            <p>مفيش بنود مطابقة للفلتر المختار.</p>
+          </mat-card>
+        }
+
+        @for (day of filteredDays(); track day.date) {
           <mat-card class="card day-card">
             <div class="day-head">
               <strong>{{ day.date }}</strong>
@@ -119,6 +160,7 @@ type Detail =
                     <th>الوقت</th>
                     <th>سعر الرحلة</th>
                     <th>العمولة</th>
+                    <th>الحساب</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -128,6 +170,16 @@ type Detail =
                       <td>{{ trip.date.slice(11) }}</td>
                       <td>{{ money(trip.price) }}</td>
                       <td class="strong">{{ money(trip.commission) }}</td>
+                      <td>
+                        <button
+                          class="settle-btn"
+                          [class.on]="isSettled('trip', trip.id)"
+                          (click)="$event.stopPropagation(); toggleSettled('trip', trip.id, 'رحلة ' + trip.number)"
+                          [title]="isSettled('trip', trip.id) ? 'تم الحساب على هذا البند' : 'تعليم كتم الحساب'"
+                        >
+                          {{ isSettled('trip', trip.id) ? '✓ تم الحساب' : '○ تعليم' }}
+                        </button>
+                      </td>
                     </tr>
                   }
                 </tbody>
@@ -143,6 +195,7 @@ type Detail =
                     <th>المصروف</th>
                     <th>المبلغ</th>
                     <th>الحالة</th>
+                    <th>الحساب</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -166,6 +219,15 @@ type Detail =
                           <span class="pending">بانتظار الموافقة</span>
                         }
                       </td>
+                      <td>
+                        <button
+                          class="settle-btn"
+                          [class.on]="isSettled('expense', expense.id)"
+                          (click)="$event.stopPropagation(); toggleSettled('expense', expense.id, 'مصروف ' + (expense.note || expense.category))"
+                        >
+                          {{ isSettled('expense', expense.id) ? '✓ تم الحساب' : '○ تعليم' }}
+                        </button>
+                      </td>
                     </tr>
                   }
                 </tbody>
@@ -179,6 +241,7 @@ type Detail =
                   <tr>
                     <th>الحركة</th>
                     <th>المبلغ</th>
+                    <th>الحساب</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -186,6 +249,15 @@ type Detail =
                     <tr class="row-click" (click)="detail.set({ kind: 'entry', entry })">
                       <td>{{ ledgerLabel(entry.type) }}</td>
                       <td>{{ money(entry.amount) }}</td>
+                      <td>
+                        <button
+                          class="settle-btn"
+                          [class.on]="isSettled('entry', entry.id)"
+                          (click)="$event.stopPropagation(); toggleSettled('entry', entry.id, ledgerLabel(entry.type) + ' ' + entry.date)"
+                        >
+                          {{ isSettled('entry', entry.id) ? '✓ تم الحساب' : '○ تعليم' }}
+                        </button>
+                      </td>
                     </tr>
                   }
                 </tbody>
@@ -277,11 +349,66 @@ type Detail =
         </div>
       </div>
     }
+
+    @if (historyOpen()) {
+      <div class="lightbox" (click)="historyOpen.set(false)">
+        <div class="lightbox-inner detail-card" (click)="$event.stopPropagation()">
+          <h3>سجل الحساب</h3>
+          @if (settlementLog().length === 0) {
+            <p>مفيش أي تعليم أو إلغاء تعليم لسه.</p>
+          } @else {
+            <table class="stmt-table">
+              <thead>
+                <tr>
+                  <th>البند</th>
+                  <th>الإجراء</th>
+                  <th>الوقت</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of settlementLog(); track row.at + row.key + row.action) {
+                  <tr>
+                    <td>{{ row.label }}</td>
+                    <td>{{ row.action === 'settled' ? 'تم الحساب' : 'إلغاء الحساب' }}</td>
+                    <td>{{ row.at }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+          <button mat-flat-button color="primary" (click)="historyOpen.set(false)">إغلاق</button>
+        </div>
+      </div>
+    }
   `,
   styles: [
     `
       .day-card {
         margin-bottom: 14px;
+      }
+      .filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+      .filter-bar .active {
+        background: #e8f0fe;
+        border-color: #1a73e8;
+      }
+      .settle-btn {
+        border: 1px solid #bbb;
+        background: #fff;
+        border-radius: 12px;
+        padding: 2px 8px;
+        font-size: 11px;
+        cursor: pointer;
+      }
+      .settle-btn.on {
+        border-color: #1e8e3e;
+        color: #1e8e3e;
+        background: #e6f4ea;
       }
       .day-head {
         display: flex;
@@ -464,6 +591,127 @@ export class DriverStatementComponent {
   readonly to = signal(this.monthEnd());
   readonly photo = signal<Expense | null>(null);
   readonly detail = signal<Detail | null>(null);
+
+  /** Which lines the statement shows: everything, marked, or still open. */
+  readonly settlementFilter = signal<'all' | 'settled' | 'open'>('all');
+  readonly historyOpen = signal(false);
+
+  /**
+   * Lines marked as accounted for ("تم الحساب على هذا البند"), keyed by
+   * driver + line, kept in browser storage so the mark survives a reload.
+   */
+  readonly settled = signal<Set<string>>(this.loadSettled());
+
+  /** Every mark and un-mark, newest first. */
+  readonly settlementLog = signal<
+    { key: string; label: string; action: 'settled' | 'unsettled'; at: string }[]
+  >(this.loadLog());
+
+  private lineKey(kind: 'trip' | 'expense' | 'entry', id: string): string {
+    return `${this.driverId()}:${kind}:${id}`;
+  }
+
+  isSettled(kind: 'trip' | 'expense' | 'entry', id: string): boolean {
+    return this.settled().has(this.lineKey(kind, id));
+  }
+
+  toggleSettled(
+    kind: 'trip' | 'expense' | 'entry',
+    id: string,
+    label: string,
+  ): void {
+    const key = this.lineKey(kind, id);
+    const next = new Set(this.settled());
+    const action: 'settled' | 'unsettled' = next.has(key)
+      ? 'unsettled'
+      : 'settled';
+    if (action === 'settled') {
+      next.add(key);
+    } else {
+      next.delete(key);
+    }
+    this.settled.set(next);
+    const log = [
+      { key, label, action, at: new Date().toLocaleString('en-GB') },
+      ...this.settlementLog(),
+    ].slice(0, 200);
+    this.settlementLog.set(log);
+    this.persist();
+  }
+
+  private loadSettled(): Set<string> {
+    try {
+      const raw = localStorage.getItem('fleet.statement.settled');
+      return new Set<string>(raw ? (JSON.parse(raw) as string[]) : []);
+    } catch {
+      return new Set<string>();
+    }
+  }
+
+  private loadLog(): { key: string; label: string; action: 'settled' | 'unsettled'; at: string }[] {
+    try {
+      const raw = localStorage.getItem('fleet.statement.log');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private persist(): void {
+    try {
+      localStorage.setItem(
+        'fleet.statement.settled',
+        JSON.stringify([...this.settled()]),
+      );
+      localStorage.setItem('fleet.statement.log', JSON.stringify(this.settlementLog()));
+    } catch {
+      // Private mode: the marks still work for this session.
+    }
+  }
+
+  /** The statement days with the lines the current filter keeps. */
+  readonly filteredDays = computed<StatementDay[]>(() => {
+    const filter = this.settlementFilter();
+    const marked = this.settled();
+    const driver = this.driverId();
+    const keep = (kind: 'trip' | 'expense' | 'entry', id: string): boolean => {
+      const on = marked.has(`${driver}:${kind}:${id}`);
+      if (filter === 'settled') return on;
+      if (filter === 'open') return !on;
+      return true;
+    };
+    return this.days()
+      .map((day) => ({
+        ...day,
+        trips: day.trips.filter((trip) => keep('trip', trip.id)),
+        expenses: day.expenses.filter((expense) => keep('expense', expense.id)),
+        entries: day.entries.filter((entry) => keep('entry', entry.id)),
+      }))
+      .filter(
+        (day) => day.trips.length + day.expenses.length + day.entries.length > 0,
+      );
+  });
+
+  private settlementSplit(): { settled: { count: number; total: number }; open: { count: number; total: number } } {
+    const marked = this.settled();
+    const driver = this.driverId();
+    const settled = { count: 0, total: 0 };
+    const open = { count: 0, total: 0 };
+    const add = (kind: 'trip' | 'expense' | 'entry', id: string, amount: number): void => {
+      const bucket = marked.has(`${driver}:${kind}:${id}`) ? settled : open;
+      bucket.count += 1;
+      bucket.total += amount;
+    };
+    for (const day of this.days()) {
+      for (const trip of day.trips) add('trip', trip.id, trip.commission);
+      for (const expense of day.expenses) add('expense', expense.id, expense.amount);
+      for (const entry of day.entries) add('entry', entry.id, entry.amount);
+    }
+    return { settled, open };
+  }
+
+  readonly settledTotals = computed(() => this.settlementSplit().settled);
+  readonly openTotals = computed(() => this.settlementSplit().open);
 
   driverNameFor(id: string | null): string {
     if (!id) return '—';

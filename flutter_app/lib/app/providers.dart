@@ -13,6 +13,7 @@ import '../data/repositories/attachment_repository.dart';
 import '../data/repositories/finance_repository.dart';
 import '../data/repositories/master_data_repository.dart';
 import '../data/repositories/driver_statement_repository.dart';
+import '../data/repositories/statement_settlement_repository.dart';
 import '../data/repositories/maintenance_repository.dart';
 import '../data/repositories/operations_repository.dart';
 import '../data/repositories/settings_repository.dart';
@@ -329,6 +330,16 @@ final tripsProvider = StreamProvider(
 final expensesProvider = StreamProvider(
   (ref) => ref.watch(expenseRepositoryProvider).watchAll(),
 );
+final statementSettlementRepositoryProvider =
+    Provider<StatementSettlementRepository>(
+      (ref) => StatementSettlementRepository(
+        db: ref.watch(databaseProvider),
+        clock: ref.watch(clockProvider),
+        deviceId: ref.watch(deviceIdProvider),
+        guard: ref.watch(roleGuardProvider),
+      ),
+    );
+
 final driverStatementRepositoryProvider = Provider<DriverStatementRepository>(
   (ref) => DriverStatementRepository(
     db: ref.watch(databaseProvider),

@@ -41,3 +41,45 @@ class FinancialTransactions extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+/// A line of a driver statement marked as accounted for ("تم الحساب على هذا
+/// البند"). One row per marked line; un-marking deletes the row and appends an
+/// event, so the current state stays a simple lookup.
+class StatementSettlements extends Table {
+  TextColumn get id => text()();
+  TextColumn get driverId => text().references(Drivers, #id)();
+  TextColumn get lineType => textEnum<StatementLineType>()();
+
+  /// Id of the trip, expense or ledger entry this mark is about.
+  TextColumn get lineId => text()();
+  IntColumn get settledAt => integer()();
+
+  /// Who marked it, as shown in the history.
+  TextColumn get settledBy => text().nullable()();
+  TextColumn get note => text().nullable()();
+  IntColumn get createdAt => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {driverId, lineType, lineId},
+  ];
+}
+
+/// Append-only history of settlement marks: who marked or un-marked which line,
+/// and when.
+class StatementSettlementEvents extends Table {
+  TextColumn get id => text()();
+  TextColumn get driverId => text().references(Drivers, #id)();
+  TextColumn get lineType => textEnum<StatementLineType>()();
+  TextColumn get lineId => text()();
+  TextColumn get action => textEnum<StatementSettlementAction>()();
+  IntColumn get occurredAt => integer()();
+  TextColumn get actor => text().nullable()();
+  TextColumn get note => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

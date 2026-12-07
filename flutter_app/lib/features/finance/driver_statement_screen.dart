@@ -8,6 +8,7 @@ import '../../app/widgets.dart';
 import '../../core/money/money.dart';
 import '../../database/app_database.dart';
 import '../../data/repositories/driver_statement_repository.dart';
+import '../../data/repositories/statement_settlement_repository.dart';
 import '../../domain/enums.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/enum_labels.dart';
@@ -36,6 +37,8 @@ class _DriverStatementScreenState extends ConsumerState<DriverStatementScreen> {
   );
   late DateTime _to = DateTime.now().toUtc();
   Future<DriverStatement>? _statement;
+  Future<Set<String>> _marks = Future.value(const <String>{});
+  SettlementFilter _filter = SettlementFilter.all;
   String? _message;
   bool _working = false;
 
@@ -43,6 +46,9 @@ class _DriverStatementScreenState extends ConsumerState<DriverStatementScreen> {
     final driverId = _driverId;
     if (driverId == null) return;
     setState(() {
+      _marks = ref
+          .read(statementSettlementRepositoryProvider)
+          .markedKeys(driverId);
       _statement = ref
           .read(driverStatementRepositoryProvider)
           .statement(
@@ -52,6 +58,65 @@ class _DriverStatementScreenState extends ConsumerState<DriverStatementScreen> {
             vehicleId: _vehicleId,
           );
     });
+  }
+
+  /// Marks or un-marks one statement line. Every change is logged.
+  Future<void> _toggle(
+    String driverId,
+    StatementLineType lineType,
+    String lineId,
+    bool marked,
+  ) async {
+    final repo = ref.read(statementSettlementRepositoryProvider);
+    if (marked) {
+      await repo.unmark(driverId: driverId, lineType: lineType, lineId: lineId);
+    } else {
+      await repo.mark(driverId: driverId, lineType: lineType, lineId: lineId);
+    }
+    _load();
+  }
+
+  Future<void> _showHistory(String driverId) async {
+    final repo = ref.read(statementSettlementRepositoryProvider);
+    final l10n = AppLocalizations.of(context);
+    final rows = await repo.historyForDriver(driverId);
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.t('settlementHistory')),
+        content: SizedBox(
+          width: 420,
+          child: rows.isEmpty
+              ? Text(l10n.t('noData'))
+              : ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final row in rows)
+                      ListTile(
+                        dense: true,
+                        title: Text(
+                          '${_settlementActionLabel(l10n, row.action)} · '
+                          '${_momentOf(row.occurredAt)}',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        subtitle: Text(
+                          '${row.lineType.name} · ${row.lineId}'
+                          '${row.actor == null ? '' : ' · ${row.actor}'}',
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                      ),
+                  ],
+                ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.t('close')),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _pick({required bool isFrom}) async {
@@ -292,12 +357,52 @@ class _DriverStatementScreenState extends ConsumerState<DriverStatementScreen> {
                         icon: Icons.inbox_outlined,
                       )
                     else
-                      for (final day in statement.days)
-                        _DayCard(
-                          day: day,
-                          driverName: driverName,
-                          vehicleName: vehicleName,
-                        ),
+                      FutureBuilder<Set<String>>(
+                        future: _marks,
+                        builder: (context, markSnapshot) {
+                          final marks = markSnapshot.data ?? const <String>{};
+                          final visible = [
+                            for (final day in statement.days)
+                              if (day.hasLines(_filter, marks)) day,
+                          ];
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _FilterBar(
+                                filter: _filter,
+                                onChanged: (value) =>
+                                    setState(() => _filter = value),
+                                onHistory: () =>
+                                    _showHistory(statement.driverId),
+                              ),
+                              _SettlementTotals(
+                                statement: statement,
+                                marks: marks,
+                              ),
+                              if (visible.isEmpty)
+                                EmptyState(
+                                  message: l10n.t('noData'),
+                                  icon: Icons.filter_alt_off,
+                                )
+                              else
+                                for (final day in visible)
+                                  _DayCard(
+                                    day: day,
+                                    driverName: driverName,
+                                    vehicleName: vehicleName,
+                                    marks: marks,
+                                    filter: _filter,
+                                    onToggle: (type, id, marked) => _toggle(
+                                      statement.driverId,
+                                      type,
+                                      id,
+                                      marked,
+                                    ),
+                                  ),
+                            ],
+                          );
+                        },
+                      ),
                     const SizedBox(height: 12),
                     _PeriodTotals(statement: statement),
                     const SizedBox(height: 16),
@@ -340,16 +445,57 @@ class _DriverStatementScreenState extends ConsumerState<DriverStatementScreen> {
 /// One day of the statement: trips, expenses with their photos, ledger
 /// movements, and the day's net.
 class _DayCard extends StatelessWidget {
-  const _DayCard({required this.day, this.driverName, this.vehicleName});
+  const _DayCard({
+    required this.day,
+    required this.marks,
+    required this.filter,
+    required this.onToggle,
+    this.driverName,
+    this.vehicleName,
+  });
 
   final StatementDay day;
+  final Set<String> marks;
+  final SettlementFilter filter;
+  final void Function(StatementLineType type, String lineId, bool marked)
+  onToggle;
   final String? driverName;
   final String? vehicleName;
+
+  bool _visible(StatementLineType type, String id) => filter.matches(
+    marks.contains(StatementSettlementRepository.keyOf(type, id)),
+  );
+
+  Widget _markButton(StatementLineType type, String id) {
+    final marked = marks.contains(StatementSettlementRepository.keyOf(type, id));
+    return IconButton(
+      visualDensity: VisualDensity.compact,
+      iconSize: 18,
+      tooltip: marked ? 'settledYes' : 'markSettled',
+      icon: Icon(
+        marked ? Icons.check_circle : Icons.radio_button_unchecked,
+        color: marked ? Colors.green : null,
+      ),
+      onPressed: () => onToggle(type, id, marked),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final trips = [
+      for (final trip in day.trips)
+        if (_visible(StatementLineType.trip, trip.id)) trip,
+    ];
+    final expenses = [
+      for (final expense in day.expenses)
+        if (_visible(StatementLineType.expense, expense.id)) expense,
+    ];
+    final entries = [
+      for (final entry in day.entries)
+        if (_visible(StatementLineType.entry, entry.id)) entry,
+    ];
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
@@ -376,149 +522,178 @@ class _DayCard extends StatelessWidget {
                 ),
               ],
             ),
-            if (day.trips.isNotEmpty) ...[
+            if (trips.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
-                '${l10n.t('trips')} (${day.trips.length})',
+                '${l10n.t('trips')} (${trips.length})',
                 style: TextStyle(
                   fontSize: 12,
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-              for (final trip in day.trips)
-                InkWell(
-                  onTap: () => _showTripDetail(
-                    context,
-                    trip,
-                    driverName: driverName,
-                    vehicleName: vehicleName,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                trip.tripNumber,
-                                style: const TextStyle(fontSize: 13),
-                              ),
-                              Text(
-                                '${l10n.t('tripPrice')}: '
-                                '${Money(trip.tripPriceMinor, trip.currency).format(withSymbol: true)}',
-                                style: const TextStyle(fontSize: 11),
-                              ),
-                            ],
-                          ),
+              for (final trip in trips)
+                Row(
+                  children: [
+                    Expanded(
+                      child: InkWell(
+                        onTap: () => _showTripDetail(
+                          context,
+                          trip,
+                          driverName: driverName,
+                          vehicleName: vehicleName,
                         ),
-                        Text(
-                          Money(
-                            trip.commissionAmountMinor ?? 0,
-                            trip.currency,
-                          ).display(l10n),
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(width: 4),
-                        const Icon(Icons.chevron_right, size: 16),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-            if (day.expenses.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                '${l10n.t('expenses')} (${day.expenses.length})',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              for (final expense in day.expenses)
-                InkWell(
-                  onTap: () => _showExpenseDetail(
-                    context,
-                    expense,
-                    driverName: driverName,
-                    vehicleName: vehicleName,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        _ExpensePhotos(expenseId: expense.id),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
                             children: [
-                              Text(
-                                expense.description?.trim().isNotEmpty == true
-                                    ? expense.description!.trim()
-                                    : expenseCategoryLabel(
-                                        l10n,
-                                        expense.category,
-                                      ),
-                                style: const TextStyle(fontSize: 13),
-                              ),
-                              if (expense.approvalStatus ==
-                                  ApprovalStatus.pending)
-                                Text(
-                                  l10n.t('pendingApproval'),
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    color: theme.colorScheme.error,
-                                  ),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      trip.tripNumber,
+                                      style: const TextStyle(fontSize: 13),
+                                    ),
+                                    Text(
+                                      '${l10n.t('tripPrice')}: '
+                                      '${Money(trip.tripPriceMinor, trip.currency).format(withSymbol: true)}',
+                                      style: const TextStyle(fontSize: 11),
+                                    ),
+                                  ],
                                 ),
+                              ),
+                              Text(
+                                Money(
+                                  trip.commissionAmountMinor ?? 0,
+                                  trip.currency,
+                                ).display(l10n),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              const Icon(Icons.chevron_right, size: 16),
                             ],
                           ),
                         ),
-                        Text(
-                          Money(
-                            expense.amountMinor,
-                            expense.currency,
-                          ).display(l10n),
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(width: 4),
-                        const Icon(Icons.chevron_right, size: 16),
-                      ],
+                      ),
                     ),
-                  ),
+                    _markButton(StatementLineType.trip, trip.id),
+                  ],
                 ),
             ],
-            if (day.entries.isNotEmpty) ...[
+            if (expenses.isNotEmpty) ...[
               const SizedBox(height: 8),
-              for (final entry in day.entries)
-                InkWell(
-                  onTap: () => _showEntryDetail(context, entry),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          transactionTypeLabel(l10n, entry.transactionType),
-                          style: const TextStyle(fontSize: 12),
+              Text(
+                '${l10n.t('expenses')} (${expenses.length})',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              for (final expense in expenses)
+                Row(
+                  children: [
+                    Expanded(
+                      child: InkWell(
+                        onTap: () => _showExpenseDetail(
+                          context,
+                          expense,
+                          driverName: driverName,
+                          vehicleName: vehicleName,
                         ),
-                        Row(
-                          children: [
-                            Text(
-                              Money(
-                                entry.amountMinor.abs(),
-                                entry.currency,
-                              ).format(withSymbol: true),
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                            const SizedBox(width: 4),
-                            const Icon(Icons.chevron_right, size: 14),
-                          ],
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
+                            children: [
+                              _ExpensePhotos(expenseId: expense.id),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      expense.description?.trim().isNotEmpty ==
+                                              true
+                                          ? expense.description!.trim()
+                                          : expenseCategoryLabel(
+                                              l10n,
+                                              expense.category,
+                                            ),
+                                      style: const TextStyle(fontSize: 13),
+                                    ),
+                                    if (expense.approvalStatus ==
+                                        ApprovalStatus.pending)
+                                      Text(
+                                        l10n.t('pendingApproval'),
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          color: theme.colorScheme.error,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              Text(
+                                Money(
+                                  expense.amountMinor,
+                                  expense.currency,
+                                ).display(l10n),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              const Icon(Icons.chevron_right, size: 16),
+                            ],
+                          ),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
+                    _markButton(StatementLineType.expense, expense.id),
+                  ],
+                ),
+            ],
+            if (entries.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              for (final entry in entries)
+                Row(
+                  children: [
+                    Expanded(
+                      child: InkWell(
+                        onTap: () => _showEntryDetail(context, entry),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                transactionTypeLabel(
+                                  l10n,
+                                  entry.transactionType,
+                                ),
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                              Row(
+                                children: [
+                                  Text(
+                                    Money(
+                                      entry.amountMinor.abs(),
+                                      entry.currency,
+                                    ).format(withSymbol: true),
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  const Icon(Icons.chevron_right, size: 14),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    _markButton(StatementLineType.entry, entry.id),
+                  ],
                 ),
             ],
           ],
@@ -1045,4 +1220,185 @@ void _showEntryDetail(BuildContext context, FinancialTransaction entry) {
     if (entry.description?.trim().isNotEmpty == true)
       _DetailRow(l10n.t('notesLabel'), entry.description!.trim()),
   ]);
+}
+
+/// Which statement lines the screen shows: everything, only the lines already
+/// marked as accounted for, or only the ones still open.
+enum SettlementFilter { all, settled, unsettled }
+
+extension SettlementFilterMatch on SettlementFilter {
+  bool matches(bool marked) => switch (this) {
+    SettlementFilter.all => true,
+    SettlementFilter.settled => marked,
+    SettlementFilter.unsettled => !marked,
+  };
+
+  String label(AppLocalizations l10n) => switch (this) {
+    SettlementFilter.all => l10n.t('filterAll'),
+    SettlementFilter.settled => l10n.t('filterSettled'),
+    SettlementFilter.unsettled => l10n.t('filterUnsettled'),
+  };
+}
+
+String _settlementActionLabel(
+  AppLocalizations l10n,
+  StatementSettlementAction action,
+) => switch (action) {
+  StatementSettlementAction.settled => l10n.t('markSettled'),
+  StatementSettlementAction.unsettled => l10n.t('unmarkSettled'),
+};
+
+/// Whether a day still has a line the current filter keeps.
+extension StatementDayFilter on StatementDay {
+  bool hasLines(SettlementFilter filter, Set<String> marks) {
+    bool keep(StatementLineType type, String id) => filter.matches(
+      marks.contains(StatementSettlementRepository.keyOf(type, id)),
+    );
+    return trips.any((trip) => keep(StatementLineType.trip, trip.id)) ||
+        expenses.any((e) => keep(StatementLineType.expense, e.id)) ||
+        entries.any((e) => keep(StatementLineType.entry, e.id));
+  }
+}
+
+/// The filter chips and the settlement history button.
+class _FilterBar extends StatelessWidget {
+  const _FilterBar({
+    required this.filter,
+    required this.onChanged,
+    required this.onHistory,
+  });
+
+  final SettlementFilter filter;
+  final ValueChanged<SettlementFilter> onChanged;
+  final VoidCallback onHistory;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (final value in SettlementFilter.values)
+          ChoiceChip(
+            label: Text(
+              value.label(l10n),
+              style: const TextStyle(fontSize: 12),
+            ),
+            selected: filter == value,
+            onSelected: (_) => onChanged(value),
+          ),
+        TextButton.icon(
+          onPressed: onHistory,
+          icon: const Icon(Icons.history, size: 16),
+          label: Text(
+            l10n.t('settlementHistory'),
+            style: const TextStyle(fontSize: 12),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// How much of the period is already accounted for and how much is still open.
+class _SettlementTotals extends StatelessWidget {
+  const _SettlementTotals({required this.statement, required this.marks});
+
+  final DriverStatement statement;
+  final Set<String> marks;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    var settledCount = 0;
+    var settledMinor = 0;
+    var openCount = 0;
+    var openMinor = 0;
+    var currency = 'EGP';
+
+    void add(
+      StatementLineType type,
+      String id,
+      int amount,
+      String lineCurrency,
+    ) {
+      currency = lineCurrency;
+      if (marks.contains(StatementSettlementRepository.keyOf(type, id))) {
+        settledCount++;
+        settledMinor += amount;
+      } else {
+        openCount++;
+        openMinor += amount;
+      }
+    }
+
+    for (final trip in statement.trips) {
+      add(
+        StatementLineType.trip,
+        trip.id,
+        trip.commissionAmountMinor ?? 0,
+        trip.currency,
+      );
+    }
+    for (final expense in statement.expenses) {
+      add(
+        StatementLineType.expense,
+        expense.id,
+        expense.amountMinor,
+        expense.currency,
+      );
+    }
+    for (final entry in statement.transactions) {
+      if (entry.transactionType == FinancialTransactionType.commission) {
+        continue;
+      }
+      add(StatementLineType.entry, entry.id, entry.amountMinor, entry.currency);
+    }
+
+    String money(int minor) => Money(minor, currency).format(withSymbol: true);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '${l10n.t('filterSettled')} ($settledCount)',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                money(settledMinor),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '${l10n.t('filterUnsettled')} ($openCount)',
+                style: const TextStyle(fontSize: 12),
+              ),
+              Text(money(openMinor), style: const TextStyle(fontSize: 12)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

@@ -43,6 +43,8 @@ part 'app_database.g.dart';
     // Finance
     DriverFinancialAccounts,
     FinancialTransactions,
+    StatementSettlements,
+    StatementSettlementEvents,
     // Sync
     DeviceIdentities,
     TrustedDevices,
@@ -60,7 +62,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -74,6 +76,13 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(maintenanceRecords);
         await m.createTable(tollCards);
         await m.addColumn(expenses, expenses.tollCardId);
+      }
+      if (from < 6) {
+        // v6 added statement settlement marks: a line of the driver statement
+        // can be marked as accounted for, with a history of every mark and
+        // un-mark. Existing data is untouched.
+        await m.createTable(statementSettlements);
+        await m.createTable(statementSettlementEvents);
       }
       if (from < 5) {
         // v5 added car owners: a super admin creates owners, each owner admin

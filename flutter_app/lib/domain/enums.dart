@@ -132,3 +132,14 @@ enum MaintenanceType {
   wash,
   other,
 }
+
+/// Which line of a driver statement a settlement mark belongs to.
+///
+/// The statement mixes three kinds of line, each from a different table, so a
+/// mark has to name both the kind and the row it points at.
+enum StatementLineType { trip, expense, entry }
+
+/// What happened to a line's settlement mark. The mark itself lives in
+/// [StatementSettlements]; every change is appended to
+/// [StatementSettlementEvents] so the history can be shown.
+enum StatementSettlementAction { settled, unsettled }

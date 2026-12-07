@@ -308,6 +308,14 @@ class AppLocalizations {
     'carLabel': 'Car',
     'allCars': 'All cars',
     'dayNet': 'Day net',
+    'settlementHistory': 'Settlement history',
+    'markSettled': 'Settled on this line',
+    'unmarkSettled': 'Un-mark this line',
+    'filterAll': 'All',
+    'filterSettled': 'Settled',
+    'filterUnsettled': 'Open',
+    'close': 'Close',
+
     'expenseDetails': 'Expense details',
     'entryDetails': 'Ledger entry',
     'route': 'Route',
@@ -727,6 +735,7 @@ class AppLocalizations {
     'carLabel': 'العربية',
     'allCars': 'كل العربيات',
     'dayNet': 'صافي اليوم',
+
     'expenseDetails': 'تفاصيل المصروف',
     'entryDetails': 'حركة الحساب',
     'route': 'المسار',

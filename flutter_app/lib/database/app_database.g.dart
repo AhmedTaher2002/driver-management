@@ -17975,6 +17975,1076 @@ class FinancialTransactionsCompanion
   }
 }
 
+class $StatementSettlementsTable extends StatementSettlements
+    with TableInfo<$StatementSettlementsTable, StatementSettlement> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $StatementSettlementsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _driverIdMeta = const VerificationMeta(
+    'driverId',
+  );
+  @override
+  late final GeneratedColumn<String> driverId = GeneratedColumn<String>(
+    'driver_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES drivers (id)',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<StatementLineType, String>
+  lineType =
+      GeneratedColumn<String>(
+        'line_type',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<StatementLineType>(
+        $StatementSettlementsTable.$converterlineType,
+      );
+  static const VerificationMeta _lineIdMeta = const VerificationMeta('lineId');
+  @override
+  late final GeneratedColumn<String> lineId = GeneratedColumn<String>(
+    'line_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _settledAtMeta = const VerificationMeta(
+    'settledAt',
+  );
+  @override
+  late final GeneratedColumn<int> settledAt = GeneratedColumn<int>(
+    'settled_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _settledByMeta = const VerificationMeta(
+    'settledBy',
+  );
+  @override
+  late final GeneratedColumn<String> settledBy = GeneratedColumn<String>(
+    'settled_by',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    driverId,
+    lineType,
+    lineId,
+    settledAt,
+    settledBy,
+    note,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'statement_settlements';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StatementSettlement> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('driver_id')) {
+      context.handle(
+        _driverIdMeta,
+        driverId.isAcceptableOrUnknown(data['driver_id']!, _driverIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_driverIdMeta);
+    }
+    if (data.containsKey('line_id')) {
+      context.handle(
+        _lineIdMeta,
+        lineId.isAcceptableOrUnknown(data['line_id']!, _lineIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_lineIdMeta);
+    }
+    if (data.containsKey('settled_at')) {
+      context.handle(
+        _settledAtMeta,
+        settledAt.isAcceptableOrUnknown(data['settled_at']!, _settledAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_settledAtMeta);
+    }
+    if (data.containsKey('settled_by')) {
+      context.handle(
+        _settledByMeta,
+        settledBy.isAcceptableOrUnknown(data['settled_by']!, _settledByMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {driverId, lineType, lineId},
+  ];
+  @override
+  StatementSettlement map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StatementSettlement(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      driverId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}driver_id'],
+      )!,
+      lineType: $StatementSettlementsTable.$converterlineType.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}line_type'],
+        )!,
+      ),
+      lineId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}line_id'],
+      )!,
+      settledAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}settled_at'],
+      )!,
+      settledBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}settled_by'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $StatementSettlementsTable createAlias(String alias) {
+    return $StatementSettlementsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<StatementLineType, String, String>
+  $converterlineType = const EnumNameConverter<StatementLineType>(
+    StatementLineType.values,
+  );
+}
+
+class StatementSettlement extends DataClass
+    implements Insertable<StatementSettlement> {
+  final String id;
+  final String driverId;
+  final StatementLineType lineType;
+
+  /// Id of the trip, expense or ledger entry this mark is about.
+  final String lineId;
+  final int settledAt;
+
+  /// Who marked it, as shown in the history.
+  final String? settledBy;
+  final String? note;
+  final int createdAt;
+  const StatementSettlement({
+    required this.id,
+    required this.driverId,
+    required this.lineType,
+    required this.lineId,
+    required this.settledAt,
+    this.settledBy,
+    this.note,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['driver_id'] = Variable<String>(driverId);
+    {
+      map['line_type'] = Variable<String>(
+        $StatementSettlementsTable.$converterlineType.toSql(lineType),
+      );
+    }
+    map['line_id'] = Variable<String>(lineId);
+    map['settled_at'] = Variable<int>(settledAt);
+    if (!nullToAbsent || settledBy != null) {
+      map['settled_by'] = Variable<String>(settledBy);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['created_at'] = Variable<int>(createdAt);
+    return map;
+  }
+
+  StatementSettlementsCompanion toCompanion(bool nullToAbsent) {
+    return StatementSettlementsCompanion(
+      id: Value(id),
+      driverId: Value(driverId),
+      lineType: Value(lineType),
+      lineId: Value(lineId),
+      settledAt: Value(settledAt),
+      settledBy: settledBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(settledBy),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory StatementSettlement.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StatementSettlement(
+      id: serializer.fromJson<String>(json['id']),
+      driverId: serializer.fromJson<String>(json['driverId']),
+      lineType: $StatementSettlementsTable.$converterlineType.fromJson(
+        serializer.fromJson<String>(json['lineType']),
+      ),
+      lineId: serializer.fromJson<String>(json['lineId']),
+      settledAt: serializer.fromJson<int>(json['settledAt']),
+      settledBy: serializer.fromJson<String?>(json['settledBy']),
+      note: serializer.fromJson<String?>(json['note']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'driverId': serializer.toJson<String>(driverId),
+      'lineType': serializer.toJson<String>(
+        $StatementSettlementsTable.$converterlineType.toJson(lineType),
+      ),
+      'lineId': serializer.toJson<String>(lineId),
+      'settledAt': serializer.toJson<int>(settledAt),
+      'settledBy': serializer.toJson<String?>(settledBy),
+      'note': serializer.toJson<String?>(note),
+      'createdAt': serializer.toJson<int>(createdAt),
+    };
+  }
+
+  StatementSettlement copyWith({
+    String? id,
+    String? driverId,
+    StatementLineType? lineType,
+    String? lineId,
+    int? settledAt,
+    Value<String?> settledBy = const Value.absent(),
+    Value<String?> note = const Value.absent(),
+    int? createdAt,
+  }) => StatementSettlement(
+    id: id ?? this.id,
+    driverId: driverId ?? this.driverId,
+    lineType: lineType ?? this.lineType,
+    lineId: lineId ?? this.lineId,
+    settledAt: settledAt ?? this.settledAt,
+    settledBy: settledBy.present ? settledBy.value : this.settledBy,
+    note: note.present ? note.value : this.note,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  StatementSettlement copyWithCompanion(StatementSettlementsCompanion data) {
+    return StatementSettlement(
+      id: data.id.present ? data.id.value : this.id,
+      driverId: data.driverId.present ? data.driverId.value : this.driverId,
+      lineType: data.lineType.present ? data.lineType.value : this.lineType,
+      lineId: data.lineId.present ? data.lineId.value : this.lineId,
+      settledAt: data.settledAt.present ? data.settledAt.value : this.settledAt,
+      settledBy: data.settledBy.present ? data.settledBy.value : this.settledBy,
+      note: data.note.present ? data.note.value : this.note,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StatementSettlement(')
+          ..write('id: $id, ')
+          ..write('driverId: $driverId, ')
+          ..write('lineType: $lineType, ')
+          ..write('lineId: $lineId, ')
+          ..write('settledAt: $settledAt, ')
+          ..write('settledBy: $settledBy, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    driverId,
+    lineType,
+    lineId,
+    settledAt,
+    settledBy,
+    note,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StatementSettlement &&
+          other.id == this.id &&
+          other.driverId == this.driverId &&
+          other.lineType == this.lineType &&
+          other.lineId == this.lineId &&
+          other.settledAt == this.settledAt &&
+          other.settledBy == this.settledBy &&
+          other.note == this.note &&
+          other.createdAt == this.createdAt);
+}
+
+class StatementSettlementsCompanion
+    extends UpdateCompanion<StatementSettlement> {
+  final Value<String> id;
+  final Value<String> driverId;
+  final Value<StatementLineType> lineType;
+  final Value<String> lineId;
+  final Value<int> settledAt;
+  final Value<String?> settledBy;
+  final Value<String?> note;
+  final Value<int> createdAt;
+  final Value<int> rowid;
+  const StatementSettlementsCompanion({
+    this.id = const Value.absent(),
+    this.driverId = const Value.absent(),
+    this.lineType = const Value.absent(),
+    this.lineId = const Value.absent(),
+    this.settledAt = const Value.absent(),
+    this.settledBy = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  StatementSettlementsCompanion.insert({
+    required String id,
+    required String driverId,
+    required StatementLineType lineType,
+    required String lineId,
+    required int settledAt,
+    this.settledBy = const Value.absent(),
+    this.note = const Value.absent(),
+    required int createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       driverId = Value(driverId),
+       lineType = Value(lineType),
+       lineId = Value(lineId),
+       settledAt = Value(settledAt),
+       createdAt = Value(createdAt);
+  static Insertable<StatementSettlement> custom({
+    Expression<String>? id,
+    Expression<String>? driverId,
+    Expression<String>? lineType,
+    Expression<String>? lineId,
+    Expression<int>? settledAt,
+    Expression<String>? settledBy,
+    Expression<String>? note,
+    Expression<int>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (driverId != null) 'driver_id': driverId,
+      if (lineType != null) 'line_type': lineType,
+      if (lineId != null) 'line_id': lineId,
+      if (settledAt != null) 'settled_at': settledAt,
+      if (settledBy != null) 'settled_by': settledBy,
+      if (note != null) 'note': note,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  StatementSettlementsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? driverId,
+    Value<StatementLineType>? lineType,
+    Value<String>? lineId,
+    Value<int>? settledAt,
+    Value<String?>? settledBy,
+    Value<String?>? note,
+    Value<int>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return StatementSettlementsCompanion(
+      id: id ?? this.id,
+      driverId: driverId ?? this.driverId,
+      lineType: lineType ?? this.lineType,
+      lineId: lineId ?? this.lineId,
+      settledAt: settledAt ?? this.settledAt,
+      settledBy: settledBy ?? this.settledBy,
+      note: note ?? this.note,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (driverId.present) {
+      map['driver_id'] = Variable<String>(driverId.value);
+    }
+    if (lineType.present) {
+      map['line_type'] = Variable<String>(
+        $StatementSettlementsTable.$converterlineType.toSql(lineType.value),
+      );
+    }
+    if (lineId.present) {
+      map['line_id'] = Variable<String>(lineId.value);
+    }
+    if (settledAt.present) {
+      map['settled_at'] = Variable<int>(settledAt.value);
+    }
+    if (settledBy.present) {
+      map['settled_by'] = Variable<String>(settledBy.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StatementSettlementsCompanion(')
+          ..write('id: $id, ')
+          ..write('driverId: $driverId, ')
+          ..write('lineType: $lineType, ')
+          ..write('lineId: $lineId, ')
+          ..write('settledAt: $settledAt, ')
+          ..write('settledBy: $settledBy, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $StatementSettlementEventsTable extends StatementSettlementEvents
+    with TableInfo<$StatementSettlementEventsTable, StatementSettlementEvent> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $StatementSettlementEventsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _driverIdMeta = const VerificationMeta(
+    'driverId',
+  );
+  @override
+  late final GeneratedColumn<String> driverId = GeneratedColumn<String>(
+    'driver_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES drivers (id)',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<StatementLineType, String>
+  lineType =
+      GeneratedColumn<String>(
+        'line_type',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<StatementLineType>(
+        $StatementSettlementEventsTable.$converterlineType,
+      );
+  static const VerificationMeta _lineIdMeta = const VerificationMeta('lineId');
+  @override
+  late final GeneratedColumn<String> lineId = GeneratedColumn<String>(
+    'line_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<StatementSettlementAction, String>
+  action =
+      GeneratedColumn<String>(
+        'action',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<StatementSettlementAction>(
+        $StatementSettlementEventsTable.$converteraction,
+      );
+  static const VerificationMeta _occurredAtMeta = const VerificationMeta(
+    'occurredAt',
+  );
+  @override
+  late final GeneratedColumn<int> occurredAt = GeneratedColumn<int>(
+    'occurred_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _actorMeta = const VerificationMeta('actor');
+  @override
+  late final GeneratedColumn<String> actor = GeneratedColumn<String>(
+    'actor',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    driverId,
+    lineType,
+    lineId,
+    action,
+    occurredAt,
+    actor,
+    note,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'statement_settlement_events';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StatementSettlementEvent> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('driver_id')) {
+      context.handle(
+        _driverIdMeta,
+        driverId.isAcceptableOrUnknown(data['driver_id']!, _driverIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_driverIdMeta);
+    }
+    if (data.containsKey('line_id')) {
+      context.handle(
+        _lineIdMeta,
+        lineId.isAcceptableOrUnknown(data['line_id']!, _lineIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_lineIdMeta);
+    }
+    if (data.containsKey('occurred_at')) {
+      context.handle(
+        _occurredAtMeta,
+        occurredAt.isAcceptableOrUnknown(data['occurred_at']!, _occurredAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_occurredAtMeta);
+    }
+    if (data.containsKey('actor')) {
+      context.handle(
+        _actorMeta,
+        actor.isAcceptableOrUnknown(data['actor']!, _actorMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  StatementSettlementEvent map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StatementSettlementEvent(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      driverId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}driver_id'],
+      )!,
+      lineType: $StatementSettlementEventsTable.$converterlineType.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}line_type'],
+        )!,
+      ),
+      lineId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}line_id'],
+      )!,
+      action: $StatementSettlementEventsTable.$converteraction.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}action'],
+        )!,
+      ),
+      occurredAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}occurred_at'],
+      )!,
+      actor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}actor'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+    );
+  }
+
+  @override
+  $StatementSettlementEventsTable createAlias(String alias) {
+    return $StatementSettlementEventsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<StatementLineType, String, String>
+  $converterlineType = const EnumNameConverter<StatementLineType>(
+    StatementLineType.values,
+  );
+  static JsonTypeConverter2<StatementSettlementAction, String, String>
+  $converteraction = const EnumNameConverter<StatementSettlementAction>(
+    StatementSettlementAction.values,
+  );
+}
+
+class StatementSettlementEvent extends DataClass
+    implements Insertable<StatementSettlementEvent> {
+  final String id;
+  final String driverId;
+  final StatementLineType lineType;
+  final String lineId;
+  final StatementSettlementAction action;
+  final int occurredAt;
+  final String? actor;
+  final String? note;
+  const StatementSettlementEvent({
+    required this.id,
+    required this.driverId,
+    required this.lineType,
+    required this.lineId,
+    required this.action,
+    required this.occurredAt,
+    this.actor,
+    this.note,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['driver_id'] = Variable<String>(driverId);
+    {
+      map['line_type'] = Variable<String>(
+        $StatementSettlementEventsTable.$converterlineType.toSql(lineType),
+      );
+    }
+    map['line_id'] = Variable<String>(lineId);
+    {
+      map['action'] = Variable<String>(
+        $StatementSettlementEventsTable.$converteraction.toSql(action),
+      );
+    }
+    map['occurred_at'] = Variable<int>(occurredAt);
+    if (!nullToAbsent || actor != null) {
+      map['actor'] = Variable<String>(actor);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    return map;
+  }
+
+  StatementSettlementEventsCompanion toCompanion(bool nullToAbsent) {
+    return StatementSettlementEventsCompanion(
+      id: Value(id),
+      driverId: Value(driverId),
+      lineType: Value(lineType),
+      lineId: Value(lineId),
+      action: Value(action),
+      occurredAt: Value(occurredAt),
+      actor: actor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(actor),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+    );
+  }
+
+  factory StatementSettlementEvent.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StatementSettlementEvent(
+      id: serializer.fromJson<String>(json['id']),
+      driverId: serializer.fromJson<String>(json['driverId']),
+      lineType: $StatementSettlementEventsTable.$converterlineType.fromJson(
+        serializer.fromJson<String>(json['lineType']),
+      ),
+      lineId: serializer.fromJson<String>(json['lineId']),
+      action: $StatementSettlementEventsTable.$converteraction.fromJson(
+        serializer.fromJson<String>(json['action']),
+      ),
+      occurredAt: serializer.fromJson<int>(json['occurredAt']),
+      actor: serializer.fromJson<String?>(json['actor']),
+      note: serializer.fromJson<String?>(json['note']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'driverId': serializer.toJson<String>(driverId),
+      'lineType': serializer.toJson<String>(
+        $StatementSettlementEventsTable.$converterlineType.toJson(lineType),
+      ),
+      'lineId': serializer.toJson<String>(lineId),
+      'action': serializer.toJson<String>(
+        $StatementSettlementEventsTable.$converteraction.toJson(action),
+      ),
+      'occurredAt': serializer.toJson<int>(occurredAt),
+      'actor': serializer.toJson<String?>(actor),
+      'note': serializer.toJson<String?>(note),
+    };
+  }
+
+  StatementSettlementEvent copyWith({
+    String? id,
+    String? driverId,
+    StatementLineType? lineType,
+    String? lineId,
+    StatementSettlementAction? action,
+    int? occurredAt,
+    Value<String?> actor = const Value.absent(),
+    Value<String?> note = const Value.absent(),
+  }) => StatementSettlementEvent(
+    id: id ?? this.id,
+    driverId: driverId ?? this.driverId,
+    lineType: lineType ?? this.lineType,
+    lineId: lineId ?? this.lineId,
+    action: action ?? this.action,
+    occurredAt: occurredAt ?? this.occurredAt,
+    actor: actor.present ? actor.value : this.actor,
+    note: note.present ? note.value : this.note,
+  );
+  StatementSettlementEvent copyWithCompanion(
+    StatementSettlementEventsCompanion data,
+  ) {
+    return StatementSettlementEvent(
+      id: data.id.present ? data.id.value : this.id,
+      driverId: data.driverId.present ? data.driverId.value : this.driverId,
+      lineType: data.lineType.present ? data.lineType.value : this.lineType,
+      lineId: data.lineId.present ? data.lineId.value : this.lineId,
+      action: data.action.present ? data.action.value : this.action,
+      occurredAt: data.occurredAt.present
+          ? data.occurredAt.value
+          : this.occurredAt,
+      actor: data.actor.present ? data.actor.value : this.actor,
+      note: data.note.present ? data.note.value : this.note,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StatementSettlementEvent(')
+          ..write('id: $id, ')
+          ..write('driverId: $driverId, ')
+          ..write('lineType: $lineType, ')
+          ..write('lineId: $lineId, ')
+          ..write('action: $action, ')
+          ..write('occurredAt: $occurredAt, ')
+          ..write('actor: $actor, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    driverId,
+    lineType,
+    lineId,
+    action,
+    occurredAt,
+    actor,
+    note,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StatementSettlementEvent &&
+          other.id == this.id &&
+          other.driverId == this.driverId &&
+          other.lineType == this.lineType &&
+          other.lineId == this.lineId &&
+          other.action == this.action &&
+          other.occurredAt == this.occurredAt &&
+          other.actor == this.actor &&
+          other.note == this.note);
+}
+
+class StatementSettlementEventsCompanion
+    extends UpdateCompanion<StatementSettlementEvent> {
+  final Value<String> id;
+  final Value<String> driverId;
+  final Value<StatementLineType> lineType;
+  final Value<String> lineId;
+  final Value<StatementSettlementAction> action;
+  final Value<int> occurredAt;
+  final Value<String?> actor;
+  final Value<String?> note;
+  final Value<int> rowid;
+  const StatementSettlementEventsCompanion({
+    this.id = const Value.absent(),
+    this.driverId = const Value.absent(),
+    this.lineType = const Value.absent(),
+    this.lineId = const Value.absent(),
+    this.action = const Value.absent(),
+    this.occurredAt = const Value.absent(),
+    this.actor = const Value.absent(),
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  StatementSettlementEventsCompanion.insert({
+    required String id,
+    required String driverId,
+    required StatementLineType lineType,
+    required String lineId,
+    required StatementSettlementAction action,
+    required int occurredAt,
+    this.actor = const Value.absent(),
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       driverId = Value(driverId),
+       lineType = Value(lineType),
+       lineId = Value(lineId),
+       action = Value(action),
+       occurredAt = Value(occurredAt);
+  static Insertable<StatementSettlementEvent> custom({
+    Expression<String>? id,
+    Expression<String>? driverId,
+    Expression<String>? lineType,
+    Expression<String>? lineId,
+    Expression<String>? action,
+    Expression<int>? occurredAt,
+    Expression<String>? actor,
+    Expression<String>? note,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (driverId != null) 'driver_id': driverId,
+      if (lineType != null) 'line_type': lineType,
+      if (lineId != null) 'line_id': lineId,
+      if (action != null) 'action': action,
+      if (occurredAt != null) 'occurred_at': occurredAt,
+      if (actor != null) 'actor': actor,
+      if (note != null) 'note': note,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  StatementSettlementEventsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? driverId,
+    Value<StatementLineType>? lineType,
+    Value<String>? lineId,
+    Value<StatementSettlementAction>? action,
+    Value<int>? occurredAt,
+    Value<String?>? actor,
+    Value<String?>? note,
+    Value<int>? rowid,
+  }) {
+    return StatementSettlementEventsCompanion(
+      id: id ?? this.id,
+      driverId: driverId ?? this.driverId,
+      lineType: lineType ?? this.lineType,
+      lineId: lineId ?? this.lineId,
+      action: action ?? this.action,
+      occurredAt: occurredAt ?? this.occurredAt,
+      actor: actor ?? this.actor,
+      note: note ?? this.note,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (driverId.present) {
+      map['driver_id'] = Variable<String>(driverId.value);
+    }
+    if (lineType.present) {
+      map['line_type'] = Variable<String>(
+        $StatementSettlementEventsTable.$converterlineType.toSql(
+          lineType.value,
+        ),
+      );
+    }
+    if (lineId.present) {
+      map['line_id'] = Variable<String>(lineId.value);
+    }
+    if (action.present) {
+      map['action'] = Variable<String>(
+        $StatementSettlementEventsTable.$converteraction.toSql(action.value),
+      );
+    }
+    if (occurredAt.present) {
+      map['occurred_at'] = Variable<int>(occurredAt.value);
+    }
+    if (actor.present) {
+      map['actor'] = Variable<String>(actor.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StatementSettlementEventsCompanion(')
+          ..write('id: $id, ')
+          ..write('driverId: $driverId, ')
+          ..write('lineType: $lineType, ')
+          ..write('lineId: $lineId, ')
+          ..write('action: $action, ')
+          ..write('occurredAt: $occurredAt, ')
+          ..write('actor: $actor, ')
+          ..write('note: $note, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $DeviceIdentitiesTable extends DeviceIdentities
     with TableInfo<$DeviceIdentitiesTable, DeviceIdentity> {
   @override
@@ -22935,6 +24005,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $DriverFinancialAccountsTable(this);
   late final $FinancialTransactionsTable financialTransactions =
       $FinancialTransactionsTable(this);
+  late final $StatementSettlementsTable statementSettlements =
+      $StatementSettlementsTable(this);
+  late final $StatementSettlementEventsTable statementSettlementEvents =
+      $StatementSettlementEventsTable(this);
   late final $DeviceIdentitiesTable deviceIdentities = $DeviceIdentitiesTable(
     this,
   );
@@ -22975,6 +24049,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     notifications,
     driverFinancialAccounts,
     financialTransactions,
+    statementSettlements,
+    statementSettlementEvents,
     deviceIdentities,
     trustedDevices,
     syncOutbox,
@@ -23690,6 +24766,56 @@ final class $$DriversTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<
+    $StatementSettlementsTable,
+    List<StatementSettlement>
+  >
+  _statementSettlementsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.statementSettlements,
+        aliasName: 'drivers__id__statement_settlements__driver_id',
+      );
+
+  $$StatementSettlementsTableProcessedTableManager
+  get statementSettlementsRefs {
+    final manager = $$StatementSettlementsTableTableManager(
+      $_db,
+      $_db.statementSettlements,
+    ).filter((f) => f.driverId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _statementSettlementsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $StatementSettlementEventsTable,
+    List<StatementSettlementEvent>
+  >
+  _statementSettlementEventsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.statementSettlementEvents,
+        aliasName: 'drivers__id__statement_settlement_events__driver_id',
+      );
+
+  $$StatementSettlementEventsTableProcessedTableManager
+  get statementSettlementEventsRefs {
+    final manager = $$StatementSettlementEventsTableTableManager(
+      $_db,
+      $_db.statementSettlementEvents,
+    ).filter((f) => f.driverId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _statementSettlementEventsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$DriversTableFilterComposer
@@ -23972,6 +25098,58 @@ class $$DriversTableFilterComposer
               }) => $$FinancialTransactionsTableFilterComposer(
                 $db: $db,
                 $table: $db.financialTransactions,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> statementSettlementsRefs(
+    Expression<bool> Function($$StatementSettlementsTableFilterComposer f) f,
+  ) {
+    final $$StatementSettlementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.statementSettlements,
+      getReferencedColumn: (t) => t.driverId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StatementSettlementsTableFilterComposer(
+            $db: $db,
+            $table: $db.statementSettlements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> statementSettlementEventsRefs(
+    Expression<bool> Function($$StatementSettlementEventsTableFilterComposer f)
+    f,
+  ) {
+    final $$StatementSettlementEventsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.statementSettlementEvents,
+          getReferencedColumn: (t) => t.driverId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$StatementSettlementEventsTableFilterComposer(
+                $db: $db,
+                $table: $db.statementSettlementEvents,
                 $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
                 joinBuilder: joinBuilder,
                 $removeJoinBuilderFromRootComposer:
@@ -24347,6 +25525,59 @@ class $$DriversTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> statementSettlementsRefs<T extends Object>(
+    Expression<T> Function($$StatementSettlementsTableAnnotationComposer a) f,
+  ) {
+    final $$StatementSettlementsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.statementSettlements,
+          getReferencedColumn: (t) => t.driverId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$StatementSettlementsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.statementSettlements,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> statementSettlementEventsRefs<T extends Object>(
+    Expression<T> Function($$StatementSettlementEventsTableAnnotationComposer a)
+    f,
+  ) {
+    final $$StatementSettlementEventsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.statementSettlementEvents,
+          getReferencedColumn: (t) => t.driverId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$StatementSettlementEventsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.statementSettlementEvents,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$DriversTableTableManager
@@ -24372,6 +25603,8 @@ class $$DriversTableTableManager
             bool maintenanceRecordsRefs,
             bool driverFinancialAccountsRefs,
             bool financialTransactionsRefs,
+            bool statementSettlementsRefs,
+            bool statementSettlementEventsRefs,
           })
         > {
   $$DriversTableTableManager(_$AppDatabase db, $DriversTable table)
@@ -24464,6 +25697,8 @@ class $$DriversTableTableManager
                 maintenanceRecordsRefs = false,
                 driverFinancialAccountsRefs = false,
                 financialTransactionsRefs = false,
+                statementSettlementsRefs = false,
+                statementSettlementEventsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -24476,6 +25711,9 @@ class $$DriversTableTableManager
                     if (maintenanceRecordsRefs) db.maintenanceRecords,
                     if (driverFinancialAccountsRefs) db.driverFinancialAccounts,
                     if (financialTransactionsRefs) db.financialTransactions,
+                    if (statementSettlementsRefs) db.statementSettlements,
+                    if (statementSettlementEventsRefs)
+                      db.statementSettlementEvents,
                   ],
                   addJoins:
                       <
@@ -24665,6 +25903,46 @@ class $$DriversTableTableManager
                           referencedColumn: 'driver_id',
                           typedResults: items,
                         ),
+                      if (statementSettlementsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Driver,
+                          $DriversTable,
+                          StatementSettlement,
+                          $StatementSettlementsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$DriversTableReferences
+                              ._statementSettlementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$DriversTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).statementSettlementsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'driver_id',
+                          typedResults: items,
+                        ),
+                      if (statementSettlementEventsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Driver,
+                          $DriversTable,
+                          StatementSettlementEvent,
+                          $StatementSettlementEventsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$DriversTableReferences
+                              ._statementSettlementEventsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$DriversTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).statementSettlementEventsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'driver_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -24695,6 +25973,8 @@ typedef $$DriversTableProcessedTableManager =
         bool maintenanceRecordsRefs,
         bool driverFinancialAccountsRefs,
         bool financialTransactionsRefs,
+        bool statementSettlementsRefs,
+        bool statementSettlementEventsRefs,
       })
     >;
 typedef $$VehiclesTableCreateCompanionBuilder = VehiclesCompanion Function({
@@ -37298,6 +38578,807 @@ typedef $$FinancialTransactionsTableProcessedTableManager =
       FinancialTransaction,
       PrefetchHooks Function({bool driverId, bool relatedTripId})
     >;
+typedef $$StatementSettlementsTableCreateCompanionBuilder =
+    StatementSettlementsCompanion Function({
+      required String id,
+      required String driverId,
+      required StatementLineType lineType,
+      required String lineId,
+      required int settledAt,
+      Value<String?> settledBy,
+      Value<String?> note,
+      required int createdAt,
+      Value<int> rowid,
+    });
+typedef $$StatementSettlementsTableUpdateCompanionBuilder =
+    StatementSettlementsCompanion Function({
+      Value<String> id,
+      Value<String> driverId,
+      Value<StatementLineType> lineType,
+      Value<String> lineId,
+      Value<int> settledAt,
+      Value<String?> settledBy,
+      Value<String?> note,
+      Value<int> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$StatementSettlementsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $StatementSettlementsTable,
+          StatementSettlement
+        > {
+  $$StatementSettlementsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $DriversTable _driverIdTable(_$AppDatabase db) =>
+      db.drivers.createAlias('statement_settlements__driver_id__drivers__id');
+
+  $$DriversTableProcessedTableManager get driverId {
+    final $_column = $_itemColumn<String>('driver_id')!;
+
+    final manager = $$DriversTableTableManager(
+      $_db,
+      $_db.drivers,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_driverIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$StatementSettlementsTableFilterComposer
+    extends Composer<_$AppDatabase, $StatementSettlementsTable> {
+  $$StatementSettlementsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<StatementLineType, StatementLineType, String>
+  get lineType => $composableBuilder(
+    column: $table.lineType,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get lineId => $composableBuilder(
+    column: $table.lineId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get settledAt => $composableBuilder(
+    column: $table.settledAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get settledBy => $composableBuilder(
+    column: $table.settledBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$DriversTableFilterComposer get driverId {
+    final $$DriversTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.driverId,
+      referencedTable: $db.drivers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DriversTableFilterComposer(
+            $db: $db,
+            $table: $db.drivers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$StatementSettlementsTableOrderingComposer
+    extends Composer<_$AppDatabase, $StatementSettlementsTable> {
+  $$StatementSettlementsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lineType => $composableBuilder(
+    column: $table.lineType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lineId => $composableBuilder(
+    column: $table.lineId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get settledAt => $composableBuilder(
+    column: $table.settledAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get settledBy => $composableBuilder(
+    column: $table.settledBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$DriversTableOrderingComposer get driverId {
+    final $$DriversTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.driverId,
+      referencedTable: $db.drivers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DriversTableOrderingComposer(
+            $db: $db,
+            $table: $db.drivers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$StatementSettlementsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $StatementSettlementsTable> {
+  $$StatementSettlementsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<StatementLineType, String> get lineType =>
+      $composableBuilder(column: $table.lineType, builder: (column) => column);
+
+  GeneratedColumn<String> get lineId =>
+      $composableBuilder(column: $table.lineId, builder: (column) => column);
+
+  GeneratedColumn<int> get settledAt =>
+      $composableBuilder(column: $table.settledAt, builder: (column) => column);
+
+  GeneratedColumn<String> get settledBy =>
+      $composableBuilder(column: $table.settledBy, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$DriversTableAnnotationComposer get driverId {
+    final $$DriversTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.driverId,
+      referencedTable: $db.drivers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DriversTableAnnotationComposer(
+            $db: $db,
+            $table: $db.drivers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$StatementSettlementsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $StatementSettlementsTable,
+          StatementSettlement,
+          $$StatementSettlementsTableFilterComposer,
+          $$StatementSettlementsTableOrderingComposer,
+          $$StatementSettlementsTableAnnotationComposer,
+          $$StatementSettlementsTableCreateCompanionBuilder,
+          $$StatementSettlementsTableUpdateCompanionBuilder,
+          (StatementSettlement, $$StatementSettlementsTableReferences),
+          StatementSettlement,
+          PrefetchHooks Function({bool driverId})
+        > {
+  $$StatementSettlementsTableTableManager(
+    _$AppDatabase db,
+    $StatementSettlementsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$StatementSettlementsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$StatementSettlementsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$StatementSettlementsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> driverId = const Value.absent(),
+                Value<StatementLineType> lineType = const Value.absent(),
+                Value<String> lineId = const Value.absent(),
+                Value<int> settledAt = const Value.absent(),
+                Value<String?> settledBy = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StatementSettlementsCompanion(
+                id: id,
+                driverId: driverId,
+                lineType: lineType,
+                lineId: lineId,
+                settledAt: settledAt,
+                settledBy: settledBy,
+                note: note,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String driverId,
+                required StatementLineType lineType,
+                required String lineId,
+                required int settledAt,
+                Value<String?> settledBy = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                required int createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => StatementSettlementsCompanion.insert(
+                id: id,
+                driverId: driverId,
+                lineType: lineType,
+                lineId: lineId,
+                settledAt: settledAt,
+                settledBy: settledBy,
+                note: note,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$StatementSettlementsTable, StatementSettlement>(
+                    table,
+                  ),
+                  $$StatementSettlementsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({driverId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (driverId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.driverId,
+                        referencedTable: $$StatementSettlementsTableReferences
+                            ._driverIdTable(db),
+                        referencedColumn: $$StatementSettlementsTableReferences
+                            ._driverIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$StatementSettlementsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $StatementSettlementsTable,
+      StatementSettlement,
+      $$StatementSettlementsTableFilterComposer,
+      $$StatementSettlementsTableOrderingComposer,
+      $$StatementSettlementsTableAnnotationComposer,
+      $$StatementSettlementsTableCreateCompanionBuilder,
+      $$StatementSettlementsTableUpdateCompanionBuilder,
+      (StatementSettlement, $$StatementSettlementsTableReferences),
+      StatementSettlement,
+      PrefetchHooks Function({bool driverId})
+    >;
+typedef $$StatementSettlementEventsTableCreateCompanionBuilder =
+    StatementSettlementEventsCompanion Function({
+      required String id,
+      required String driverId,
+      required StatementLineType lineType,
+      required String lineId,
+      required StatementSettlementAction action,
+      required int occurredAt,
+      Value<String?> actor,
+      Value<String?> note,
+      Value<int> rowid,
+    });
+typedef $$StatementSettlementEventsTableUpdateCompanionBuilder =
+    StatementSettlementEventsCompanion Function({
+      Value<String> id,
+      Value<String> driverId,
+      Value<StatementLineType> lineType,
+      Value<String> lineId,
+      Value<StatementSettlementAction> action,
+      Value<int> occurredAt,
+      Value<String?> actor,
+      Value<String?> note,
+      Value<int> rowid,
+    });
+
+final class $$StatementSettlementEventsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $StatementSettlementEventsTable,
+          StatementSettlementEvent
+        > {
+  $$StatementSettlementEventsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $DriversTable _driverIdTable(_$AppDatabase db) => db.drivers
+      .createAlias('statement_settlement_events__driver_id__drivers__id');
+
+  $$DriversTableProcessedTableManager get driverId {
+    final $_column = $_itemColumn<String>('driver_id')!;
+
+    final manager = $$DriversTableTableManager(
+      $_db,
+      $_db.drivers,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_driverIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$StatementSettlementEventsTableFilterComposer
+    extends Composer<_$AppDatabase, $StatementSettlementEventsTable> {
+  $$StatementSettlementEventsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<StatementLineType, StatementLineType, String>
+  get lineType => $composableBuilder(
+    column: $table.lineType,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get lineId => $composableBuilder(
+    column: $table.lineId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<
+    StatementSettlementAction,
+    StatementSettlementAction,
+    String
+  >
+  get action => $composableBuilder(
+    column: $table.action,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get actor => $composableBuilder(
+    column: $table.actor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$DriversTableFilterComposer get driverId {
+    final $$DriversTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.driverId,
+      referencedTable: $db.drivers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DriversTableFilterComposer(
+            $db: $db,
+            $table: $db.drivers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$StatementSettlementEventsTableOrderingComposer
+    extends Composer<_$AppDatabase, $StatementSettlementEventsTable> {
+  $$StatementSettlementEventsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lineType => $composableBuilder(
+    column: $table.lineType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lineId => $composableBuilder(
+    column: $table.lineId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get action => $composableBuilder(
+    column: $table.action,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get actor => $composableBuilder(
+    column: $table.actor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$DriversTableOrderingComposer get driverId {
+    final $$DriversTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.driverId,
+      referencedTable: $db.drivers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DriversTableOrderingComposer(
+            $db: $db,
+            $table: $db.drivers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$StatementSettlementEventsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $StatementSettlementEventsTable> {
+  $$StatementSettlementEventsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<StatementLineType, String> get lineType =>
+      $composableBuilder(column: $table.lineType, builder: (column) => column);
+
+  GeneratedColumn<String> get lineId =>
+      $composableBuilder(column: $table.lineId, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<StatementSettlementAction, String>
+  get action =>
+      $composableBuilder(column: $table.action, builder: (column) => column);
+
+  GeneratedColumn<int> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get actor =>
+      $composableBuilder(column: $table.actor, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  $$DriversTableAnnotationComposer get driverId {
+    final $$DriversTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.driverId,
+      referencedTable: $db.drivers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DriversTableAnnotationComposer(
+            $db: $db,
+            $table: $db.drivers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$StatementSettlementEventsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $StatementSettlementEventsTable,
+          StatementSettlementEvent,
+          $$StatementSettlementEventsTableFilterComposer,
+          $$StatementSettlementEventsTableOrderingComposer,
+          $$StatementSettlementEventsTableAnnotationComposer,
+          $$StatementSettlementEventsTableCreateCompanionBuilder,
+          $$StatementSettlementEventsTableUpdateCompanionBuilder,
+          (
+            StatementSettlementEvent,
+            $$StatementSettlementEventsTableReferences,
+          ),
+          StatementSettlementEvent,
+          PrefetchHooks Function({bool driverId})
+        > {
+  $$StatementSettlementEventsTableTableManager(
+    _$AppDatabase db,
+    $StatementSettlementEventsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$StatementSettlementEventsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$StatementSettlementEventsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$StatementSettlementEventsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> driverId = const Value.absent(),
+                Value<StatementLineType> lineType = const Value.absent(),
+                Value<String> lineId = const Value.absent(),
+                Value<StatementSettlementAction> action = const Value.absent(),
+                Value<int> occurredAt = const Value.absent(),
+                Value<String?> actor = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StatementSettlementEventsCompanion(
+                id: id,
+                driverId: driverId,
+                lineType: lineType,
+                lineId: lineId,
+                action: action,
+                occurredAt: occurredAt,
+                actor: actor,
+                note: note,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String driverId,
+                required StatementLineType lineType,
+                required String lineId,
+                required StatementSettlementAction action,
+                required int occurredAt,
+                Value<String?> actor = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StatementSettlementEventsCompanion.insert(
+                id: id,
+                driverId: driverId,
+                lineType: lineType,
+                lineId: lineId,
+                action: action,
+                occurredAt: occurredAt,
+                actor: actor,
+                note: note,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $StatementSettlementEventsTable,
+                    StatementSettlementEvent
+                  >(table),
+                  $$StatementSettlementEventsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({driverId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (driverId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.driverId,
+                        referencedTable:
+                            $$StatementSettlementEventsTableReferences
+                                ._driverIdTable(db),
+                        referencedColumn:
+                            $$StatementSettlementEventsTableReferences
+                                ._driverIdTable(db)
+                                .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$StatementSettlementEventsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $StatementSettlementEventsTable,
+      StatementSettlementEvent,
+      $$StatementSettlementEventsTableFilterComposer,
+      $$StatementSettlementEventsTableOrderingComposer,
+      $$StatementSettlementEventsTableAnnotationComposer,
+      $$StatementSettlementEventsTableCreateCompanionBuilder,
+      $$StatementSettlementEventsTableUpdateCompanionBuilder,
+      (StatementSettlementEvent, $$StatementSettlementEventsTableReferences),
+      StatementSettlementEvent,
+      PrefetchHooks Function({bool driverId})
+    >;
 typedef $$DeviceIdentitiesTableCreateCompanionBuilder =
     DeviceIdentitiesCompanion Function({
       required String id,
@@ -39885,6 +41966,13 @@ class $AppDatabaseManager {
       );
   $$FinancialTransactionsTableTableManager get financialTransactions =>
       $$FinancialTransactionsTableTableManager(_db, _db.financialTransactions);
+  $$StatementSettlementsTableTableManager get statementSettlements =>
+      $$StatementSettlementsTableTableManager(_db, _db.statementSettlements);
+  $$StatementSettlementEventsTableTableManager get statementSettlementEvents =>
+      $$StatementSettlementEventsTableTableManager(
+        _db,
+        _db.statementSettlementEvents,
+      );
   $$DeviceIdentitiesTableTableManager get deviceIdentities =>
       $$DeviceIdentitiesTableTableManager(_db, _db.deviceIdentities);
   $$TrustedDevicesTableTableManager get trustedDevices =>
