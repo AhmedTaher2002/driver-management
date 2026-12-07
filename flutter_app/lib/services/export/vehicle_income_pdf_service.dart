@@ -47,8 +47,15 @@ class VehicleIncomePdfService {
           ),
           pw.SizedBox(height: 6),
           pw.Text(
-            '$vehicleName — شهر $month',
+            vehicleName,
             style: const pw.TextStyle(fontSize: 11),
+          ),
+          pw.Directionality(
+            textDirection: pw.TextDirection.ltr,
+            child: pw.Text(
+              month,
+              style: const pw.TextStyle(fontSize: 11),
+            ),
           ),
           pw.SizedBox(height: 16),
           _row(
@@ -70,10 +77,17 @@ class VehicleIncomePdfService {
           _row('صافي دخل العربية', money(report.netMinor), bold),
           pw.SizedBox(height: 10),
           pw.Text(
-            'الحساب: ${money(report.revenueMinor)} − '
-            '${money(report.expensesMinor)} − '
-            '${money(report.commissionMinor)} = ${money(report.netMinor)}',
+            'الحساب:',
             style: const pw.TextStyle(fontSize: 10),
+          ),
+          pw.Directionality(
+            textDirection: pw.TextDirection.ltr,
+            child: pw.Text(
+              '${money(report.revenueMinor)} − '
+              '${money(report.expensesMinor)} − '
+              '${money(report.commissionMinor)} = ${money(report.netMinor)}',
+              style: const pw.TextStyle(fontSize: 10),
+            ),
           ),
           if (report.pendingExpensesMinor > 0) ...[
             pw.SizedBox(height: 6),
