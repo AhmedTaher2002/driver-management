@@ -10,6 +10,7 @@ import { TripsComponent } from '../pages/trips.component';
 import { ExpensesComponent } from '../pages/expenses.component';
 import { AccountsComponent } from '../pages/accounts.component';
 import { DriverStatementComponent } from '../pages/driver-statement.component';
+import { VehicleIncomeComponent } from '../pages/vehicle-income.component';
 import { ReportsComponent } from '../pages/reports.component';
 import { TrackingComponent } from '../pages/tracking.component';
 import { SyncComponent } from '../pages/sync.component';
@@ -44,6 +45,7 @@ export const PAGES: PageDef[] = [
   { path: 'expenses', label: 'المصاريف', icon: 'fa-solid fa-receipt', capability: 'expenses.view', component: ExpensesComponent, inNav: true },
   { path: 'accounts', label: 'الحسابات', icon: 'fa-solid fa-wallet', capability: 'accounts.view', component: AccountsComponent, inNav: true },
   { path: 'driver-statement', label: 'كشف حساب السواق', icon: 'fa-solid fa-file-invoice-dollar', capability: 'accounts.view', component: DriverStatementComponent, inNav: true },
+  { path: 'vehicle-income', label: 'صافي دخل العربية', icon: 'fa-solid fa-coins', capability: 'accounts.view', component: VehicleIncomeComponent, inNav: true },
   { path: 'reports', label: 'التقارير', icon: 'fa-solid fa-chart-column', capability: 'reports.view', component: ReportsComponent, inNav: true },
   { path: 'tracking', label: 'أجهزة التتبع', icon: 'fa-solid fa-satellite-dish', capability: 'tracking.view', component: TrackingComponent, inNav: true },
   { path: 'sync', label: 'مركز المزامنة', icon: 'fa-solid fa-arrows-rotate', capability: 'sync.view', component: SyncComponent, inNav: true },

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../app/widgets.dart';
@@ -58,6 +59,7 @@ class VehicleAccountScreen extends ConsumerWidget {
           for (final vehicle in vehicles)
             _VehicleCard(
               name: '${vehicle.vehicleName} · ${vehicle.registrationNumber}',
+              onReport: () => context.go('/admin/vehicle-income'),
               summary: VehicleAccountSummary(
                 revenueMinor: revenueOf(vehicle.id),
                 commissionMinor: commissionOf(vehicle.id),
@@ -86,10 +88,15 @@ class VehicleAccountScreen extends ConsumerWidget {
 }
 
 class _VehicleCard extends StatelessWidget {
-  const _VehicleCard({required this.name, required this.summary});
+  const _VehicleCard({
+    required this.name,
+    required this.summary,
+    required this.onReport,
+  });
 
   final String name;
   final VehicleAccountSummary summary;
+  final VoidCallback onReport;
 
   @override
   Widget build(BuildContext context) {
@@ -136,6 +143,15 @@ class _VehicleCard extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 10),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: OutlinedButton.icon(
+                onPressed: onReport,
+                icon: const Icon(Icons.insights, size: 18),
+                label: Text(l10n.t('vehicleIncome')),
+              ),
             ),
           ],
         ),

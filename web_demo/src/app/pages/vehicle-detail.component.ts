@@ -17,6 +17,7 @@ import { StoreService } from '../data/store.service';
           <div style="padding:22px">
             <div class="name">العربية دي مش في حسابك</div>
             <div class="muted" style="margin:6px 0 14px">كل مالك بيشوف عربياته وسواقينه بس.</div>
+            <a mat-stroked-button color="primary" routerLink="/vehicle-income">صافي دخل العربية</a>
             <a mat-flat-button color="primary" routerLink="/vehicles">رجوع لعربياتي</a>
           </div>
         </mat-card>

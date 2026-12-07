@@ -14,6 +14,7 @@ import '../features/finance/driver_statement_screen.dart';
 import '../features/finance/ledger_entry_screen.dart';
 import '../features/finance/settlement_screen.dart';
 import '../features/finance/vehicle_account_screen.dart';
+import '../features/finance/vehicle_income_screen.dart';
 import '../features/reports/reports_screen.dart';
 import '../features/settings/backup_screen.dart';
 import '../features/toll_cards/toll_cards_screen.dart';
@@ -129,6 +130,10 @@ GoRouter buildRouter(AppSession session) {
       GoRoute(
         path: '/admin/vehicle-account',
         builder: (context, state) => const VehicleAccountScreen(),
+      ),
+      GoRoute(
+        path: '/admin/vehicle-income',
+        builder: (context, state) => const VehicleIncomeScreen(),
       ),
       GoRoute(
         path: '/admin/commission',

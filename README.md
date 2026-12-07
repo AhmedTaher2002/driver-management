@@ -91,6 +91,7 @@ instead of shipping silently on one side.
 | Driver statement (day grouping, expense photos, period net with arithmetic, PDF / print) | yes | yes | Flutter: PDF via `pdf`+`printing`; web: `window.print()` |
 | Statement drill-down (tap trip / expense / ledger entry for its full detail) | yes | yes | Expense detail shows the photo full size and its approval state |
 | «تم الحساب على هذا البند» per line: mark / un-mark, history of who and when, filter (all / settled / open) with running totals | yes | yes | Flutter: Drift tables `StatementSettlements` + `StatementSettlementEvents`, schema v6; web demo keeps the marks in browser storage |
+| Monthly car net income report (approved trip revenue − expenses − driver commissions, month selector, arithmetic shown, printable) | yes | yes | Flutter: `/admin/vehicle-income`, opened from the car account card, PDF via `pdf`+`printing`; web: `vehicle-income` page, opened from the car detail page, `window.print()` |
 | Toll cards (admin + driver) | yes | driver only | Flutter `/admin/toll-cards` |
 | Road entries (`/admin/entries`) | yes | not yet | |
 | Reports | yes | yes | |

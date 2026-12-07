@@ -308,6 +308,12 @@ class AppLocalizations {
     'carLabel': 'Car',
     'allCars': 'All cars',
     'dayNet': 'Day net',
+    'vehicleIncome': 'Car monthly income',
+    'netVehicleIncome': 'Car net income',
+    'arithmetic': 'The sum',
+    'previousMonth': 'Previous month',
+    'nextMonth': 'Next month',
+
     'settlementHistory': 'Settlement history',
     'markSettled': 'Settled on this line',
     'unmarkSettled': 'Un-mark this line',
@@ -735,6 +741,7 @@ class AppLocalizations {
     'carLabel': 'العربية',
     'allCars': 'كل العربيات',
     'dayNet': 'صافي اليوم',
+
 
     'expenseDetails': 'تفاصيل المصروف',
     'entryDetails': 'حركة الحساب',
