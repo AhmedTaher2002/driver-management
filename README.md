@@ -63,3 +63,36 @@ flutter run
 Both are testing builds, not store releases. The Android APK is a debug build;
 the iOS IPA is unsigned and has to be signed on the way in by Sideloadly with a
 free Apple ID, which expires after 7 days (reinstall to renew).
+
+## Parity rule
+
+The Flutter app and the Angular web demo are two faces of one product: same
+identity, same three roles (سوبر أدمن / أدمن (صاحب العربية) / السواق), same
+permission set. Any feature, screen or fix lands in **both** in the same commit.
+If something genuinely cannot exist on one platform, it is written down here
+instead of shipping silently on one side.
+
+## Parity checklist
+
+| Area | Flutter | Web demo | Notes |
+| --- | --- | --- | --- |
+| First-run setup (create super admin, gone afterwards) | yes | yes | Web keeps the account in browser storage; clearing it re-shows setup |
+| Shared login, role detected after sign-in | yes | yes | |
+| Permission-driven sidebar and URL guards | yes | yes | Web guards routes in the client only, static hosting has no server |
+| Dashboard | yes | yes | |
+| Owners (add car owner) | yes | yes | Super admin only |
+| Vehicles + vehicle detail | yes | yes | |
+| Drivers (add driver) | yes | yes | Owner scoped to his own drivers |
+| Trips list | yes | yes | |
+| Trip detail | yes | not yet | Flutter `/admin/trips/:id` |
+| Expenses (+ same-day camera-only photo rule) | yes | yes | Web camera depends on the browser, no camera in the headless demo |
+| Accounts / ledger | yes | accounts only | Flutter adds `/admin/ledger-entry` |
+| Approvals, settlement, commission, driver statement, vehicle account | yes | not yet | Flutter admin routes |
+| Toll cards (admin + driver) | yes | driver only | Flutter `/admin/toll-cards` |
+| Road entries (`/admin/entries`) | yes | not yet | |
+| Reports | yes | yes | |
+| Tracking devices | yes | yes | eTrack integration is not claimed to work, no device or emulator |
+| Sync center | yes | yes | |
+| Backup | yes | not yet | Flutter only |
+| Settings | yes | yes | |
+| Driver: dashboard, trips, trip detail, entry, expenses, sync, settings | yes | yes | |
