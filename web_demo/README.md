@@ -74,3 +74,22 @@ npx ng build --base-href ./
 - البيانات في `src/app/data/demo-data.ts` ومحفوظة في الذاكرة وقت التشغيل؛ أي تعديل يضيع مع إعادة تحميل الصفحة.
 - مفيش ربط حقيقي بـeTrack، ومفيش مزامنة P2P، ومفيش قاعدة بيانات مشفرة. دي موجودة في مشروع Flutter.
 - التطبيق الفعلي للموبايل: مشروع Flutter في `~/projects/fleet_system`.
+
+## Deploying (the only supported way)
+
+```bash
+npm run deploy:web
+```
+
+That runs `scripts/deploy-web.mjs`: it builds, publishes `dist/fleet-preview/browser`
+to the `driver-management` Pages project as production, then checks the live site
+itself - it fetches the published `index.html`, pulls every script `src` and
+stylesheet `href` out of it, requests each one and requires 200 with a non-zero
+size, then asks the Worker for `/api/health`. Any missing file fails the deploy
+with the exact list, so a blank page cannot ship quietly.
+
+Automatic deploys from the GitHub integration are switched **off** on the Pages
+project. They used to publish on every push to `main` with no build step, which
+replaced the real upload with a tree that had `index.html` but no bundle - the
+site rendered blank white. If they are ever turned back on, they must be given a
+build command and the right output directory first.
