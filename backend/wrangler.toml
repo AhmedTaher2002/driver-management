@@ -8,7 +8,7 @@ compatibility_date = "2025-11-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "fleet-db"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "911f4915-7628-4a35-aead-ce839b07afa9"
 migrations_dir = "migrations"
 
 # Photos. The bucket has to exist on the account before a deploy that binds it.
