@@ -6,7 +6,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
-import { DEMO_PASSWORD, StoreService } from '../data/store.service';
+import { ServerService } from '../data/server.service';
+import { StoreService } from '../data/store.service';
 
 @Component({
   selector: 'app-login',
@@ -36,26 +37,23 @@ import { DEMO_PASSWORD, StoreService } from '../data/store.service';
           <button mat-flat-button color="primary" class="submit" (click)="submit()">دخول</button>
         </div>
 
-        @if (!store.superAdminExists()) {
+        @if (server.apiBase()) {
           <div class="setup-hint">
-            <i class="fa-solid fa-user-shield"></i>
-            <span>لسه مفيش حساب سوبر أدمن على النسخة دي.</span>
-            <a mat-flat-button color="primary" routerLink="/setup">إعداد أول مرة</a>
+            <i class="fa-solid fa-server"></i>
+            <span>السيرفر: <span class="ltr">{{ server.apiBase() }}</span></span>
+            <button mat-button type="button" (click)="checkServer()">اختبار الاتصال</button>
+            @if (server.status() !== 'unknown') {
+              <span class="server-state">{{ server.message() }}</span>
+            }
+          </div>
+        } @else {
+          <div class="setup-hint">
+            <i class="fa-solid fa-circle-info"></i>
+            <span>نسخة عرض محلية من غير سيرفر: الدخول هنا تجريبي، والحسابات الحقيقية على السيرفر من التطبيق.</span>
           </div>
         }
-
-        <div class="demo">
-          <div class="demo-title">حسابات النسخة التجريبية (كلمة المرور {{ demoPassword }})</div>
-          @if (store.superAdminExists()) {
-            <div class="demo-row"><span class="role">سوبر أدمن</span><span class="ltr">{{ store.superAdmin()?.identifier }}</span></div>
-          }
-          @for (owner of store.owners(); track owner.id) {
-            <div class="demo-row"><span class="role">أدمن (صاحب العربية)</span><span class="ltr">{{ owner.email }}</span></div>
-          }
-          <div class="demo-row"><span class="role">السواق</span><span class="ltr">0100 123 4567</span></div>
-        </div>
       </mat-card>
-      <p class="foot">مفيش سيرفر: البيانات تجريبية، والصلاحيات متطبقة على مستوى البيانات نفسها مش على إخفاء اللينكات بس.</p>
+      <p class="foot">نسخة عرض للواجهة: البيانات هنا محلية وتجريبية، والصلاحيات متطبقة على مستوى البيانات نفسها مش على إخفاء اللينكات بس.</p>
     </div>
   `,
   styles: [
@@ -72,10 +70,8 @@ import { DEMO_PASSWORD, StoreService } from '../data/store.service';
       .error { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--bad-bg); color: var(--bad-fg); font-size: 13px; }
       .setup-hint { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 16px; padding: 12px; border-radius: 12px; background: var(--accent-soft); color: var(--ink-soft); font-size: 12.5px; }
       .setup-hint i { color: var(--accent); }
-      .demo { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
-      .demo-title { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
-      .demo-row { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; padding: 5px 0; }
-      .demo-row .role { color: var(--ink-soft); }
+      .ltr { direction: ltr; unicode-bidi: embed; }
+      .server-state { width: 100%; font-size: 12px; color: var(--ink-soft); }
       .foot { margin-top: 14px; font-size: 11.5px; color: var(--muted); text-align: center; max-width: 440px; }
       @media (max-width: 480px) { .login-card { padding: 20px 16px; } }
     `,
@@ -83,12 +79,21 @@ import { DEMO_PASSWORD, StoreService } from '../data/store.service';
 })
 export class LoginComponent {
   readonly store = inject(StoreService);
+  readonly server = inject(ServerService);
   private readonly router = inject(Router);
-  readonly demoPassword = DEMO_PASSWORD;
 
   identifier = '';
   password = '';
   readonly error = signal('');
+
+  constructor() {
+    // لو فيه سيرفر متسجل، بنسأله عن حالته بدل ما نفترض إنه شغال.
+    if (this.server.apiBase()) void this.server.check();
+  }
+
+  checkServer(): void {
+    void this.server.check();
+  }
 
   submit(): void {
     const result = this.store.login(this.identifier, this.password);
