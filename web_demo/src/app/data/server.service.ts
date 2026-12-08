@@ -176,6 +176,43 @@ export class ServerService {
     return { ok: false, message };
   }
 
+
+  /** نداء واحد للسيرفر بتوكن الجلسة: بيرجّع الحالة والبيانات أو رسالة الخطأ. */
+  async request<T>(
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<{ ok: boolean; status: number; data: T | null; message?: string }> {
+    const base = this.apiBase();
+    if (!base) return { ok: false, status: 0, data: null, message: 'مفيش سيرفر متسجل.' };
+    const token = this.token();
+    let response: Response;
+    try {
+      response = await fetch(`${base}${path}`, {
+        method,
+        headers: {
+          'content-type': 'application/json',
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch {
+      return { ok: false, status: 0, data: null, message: 'مش قادرين نوصل للسيرفر.' };
+    }
+    const payload = (await response.json().catch(() => null)) as
+      | { error?: { message?: string } }
+      | null;
+    if (response.ok) {
+      return { ok: true, status: response.status, data: payload as T };
+    }
+    return {
+      ok: false,
+      status: response.status,
+      data: payload as T,
+      message: payload?.error?.message ?? `السيرفر رد بكود ${response.status}.`,
+    };
+  }
+
   signOut(): void {
     this.setToken('');
     this.setAccount(null);

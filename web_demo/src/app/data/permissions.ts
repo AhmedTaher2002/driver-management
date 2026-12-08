@@ -2,6 +2,7 @@ import { UserRole } from './models';
 
 /** الصلاحيات: كل صفحة وكل شاشة ليها صلاحية، والأدوار بتتعرّف بمجموعة صلاحيات. */
 export type Capability =
+  | 'admin.view'
   | 'owners.manage'
   | 'vehicles.view'
   | 'vehicles.details'
@@ -27,22 +28,9 @@ export type Capability =
 
 /** مجموعة صلاحيات كل دور — دي المصدر الوحيد للقوايم والمسارات. */
 export const ROLE_PERMISSIONS: Record<UserRole, Capability[]> = {
-  super: [
-    'owners.manage',
-    'vehicles.view',
-    'vehicles.details',
-    'drivers.view',
-    'trips.view',
-    'trips.review',
-    'expenses.view',
-    'expenses.review',
-    'accounts.view',
-    'accounts.manage',
-    'reports.view',
-    'tracking.view',
-    'sync.view',
-    'settings.view',
-  ],
+  // السوبر أدمن بيشوف الإدارة بس: ملخص الإدارة، الملاك وحدودهم، وإعدادات الموقع.
+  // بيانات التشغيل بتاعة كل مالك (عربيات، سواقين، رحلات، مصاريف) مش من شغله.
+  super: ['admin.view', 'owners.manage', 'settings.view'],
   owner: [
     'vehicles.view',
     'vehicles.details',

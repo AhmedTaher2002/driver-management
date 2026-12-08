@@ -2,7 +2,8 @@
  * Tenant scoping. This is the only place that decides which rows an account may
  * read, and every query in repos.js goes through it:
  *
- *   super_admin  → everything
+ *   super_admin  → platform rows only (audit of administration actions); an
+ *                  owner's operational rows are never his to read
  *   owner_admin  → only rows whose owner_id is his
  *   driver       → only his own rows, inside his owner's tenant
  *
@@ -35,7 +36,12 @@ export const TENANT_COLUMNS = {
  */
 export function tenantScope(account, table) {
   const columns = TENANT_COLUMNS[table] ?? { owner: 'owner_id', driver: 'driver_id' };
-  if (account.role === ROLES.superAdmin) return { sql: '1 = 1', params: [] };
+  if (account.role === ROLES.superAdmin) {
+    // Administration, not operations: the super admin's own audit trail is the
+    // only thing here he may read, and it belongs to no owner.
+    if (table === 'audit') return { sql: 'owner_id IS NULL', params: [] };
+    return { sql: '1 = 0', params: [] };
+  }
   if (!account.owner_id) return { sql: '1 = 0', params: [] };
   if (account.role === ROLES.ownerAdmin) {
     return { sql: `${columns.owner} = ?`, params: [account.owner_id] };

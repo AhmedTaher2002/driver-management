@@ -7,6 +7,14 @@
  */
 
 import {
+  deleteOwner,
+  getOwnerFootprint,
+  getSettings,
+  listOwners,
+  saveSettings,
+  updateOwnerLimits,
+} from './admin.js';
+import {
   accountFromRequest,
   createSession,
   findAccountByIdentifier,
@@ -46,7 +54,7 @@ import { pullChanges, pushEntries } from './sync.js';
 const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-headers': 'authorization, content-type, x-setup-token',
-  'access-control-allow-methods': 'GET, POST, OPTIONS',
+  'access-control-allow-methods': 'GET, POST, PATCH, DELETE, OPTIONS',
 };
 
 function cors(response) {
@@ -172,10 +180,42 @@ async function route(env, request) {
     )(env, request);
   }
 
-  if (path === '/api/owners' && request.method === 'POST') {
-    return authenticated(async (env2, request2, account) =>
-      createOwner(env2, account, request2),
+  if (path === '/api/owners') {
+    if (request.method === 'POST') {
+      return authenticated(async (env2, request2, account) =>
+        createOwner(env2, account, request2),
+      )(env, request);
+    }
+    return authenticated(async (env2, _request, account) => listOwners(env2, account))(env, request);
+  }
+
+  const ownerFootprintMatch = /^\/api\/owners\/([^/]+)\/footprint$/.exec(path);
+  if (ownerFootprintMatch) {
+    return authenticated(async (env2, _request, account) =>
+      getOwnerFootprint(env2, account, ownerFootprintMatch[1]),
     )(env, request);
+  }
+
+  const ownerMatch = /^\/api\/owners\/([^/]+)$/.exec(path);
+  if (ownerMatch && request.method === 'DELETE') {
+    return authenticated(async (env2, request2, account) =>
+      deleteOwner(env2, account, ownerMatch[1], request2),
+    )(env, request);
+  }
+  if (ownerMatch && request.method === 'PATCH') {
+    return authenticated(async (env2, request2, account) =>
+      updateOwnerLimits(env2, account, ownerMatch[1], request2),
+    )(env, request);
+  }
+
+  if (path === '/api/settings') {
+    if (request.method === 'PUT' || request.method === 'POST') {
+      return authenticated(async (env2, request2, account) => saveSettings(env2, account, request2))(
+        env,
+        request,
+      );
+    }
+    return authenticated(async (env2, _request, account) => getSettings(env2, account))(env, request);
   }
 
   if (path === '/api/accounts' && request.method === 'POST') {

@@ -149,18 +149,23 @@ describe('fleet API', () => {
     assert.equal((await get('/api/audit', token)).status, 403);
   });
 
-  it('shows the super admin every tenant', async () => {
+  it('keeps the super admin out of every tenant\'s operational data', async () => {
+    // Administration, not operations: the super admin's lane is owners, limits
+    // and platform settings. An owner's cars, drivers and trips are not his to
+    // read, and the API answers with nothing rather than with everyone's rows.
     const token = await login('root@fleet.test');
 
     const vehicles = await get('/api/vehicles', token);
-    assert.equal(vehicles.body.vehicles.length, 3);
+    assert.equal(vehicles.status, 200);
+    assert.equal(vehicles.body.vehicles.length, 0);
 
     const drivers = await get('/api/drivers', token);
-    assert.equal(drivers.body.drivers.length, 3);
+    assert.equal(drivers.body.drivers.length, 0);
 
     const trips = await get('/api/trips', token);
-    assert.equal(trips.body.trips.length, 3);
+    assert.equal(trips.body.trips.length, 0);
 
+    // His own audit trail is still there: it is the administration record.
     assert.equal((await get('/api/audit', token)).status, 200);
   });
 

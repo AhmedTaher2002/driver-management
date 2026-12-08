@@ -377,38 +377,84 @@ describe('super admin provisioning', () => {
     assert.equal(onOwner.from, 'القاهرة');
   });
 
-  it('an owner admin cannot create accounts', async () => {
+  it('an owner admin provisions inside his own tenant only', async () => {
     await setup();
     const admin = await login(ADMIN.email, ADMIN.password);
-    const owner = await api(
+    const ownerA = await api(
       '/api/owners',
-      authed(admin.token, 'POST', { company: 'شركة', name: 'مالك' }),
+      authed(admin.token, 'POST', { company: 'شركة أ', name: 'مالك أ' }),
     );
-    const ownerId = owner.body.owner.id;
+    const ownerB = await api(
+      '/api/owners',
+      authed(admin.token, 'POST', { company: 'شركة ب', name: 'مالك ب' }),
+    );
     await api(
       '/api/accounts',
       authed(admin.token, 'POST', {
         role: 'owner_admin',
-        ownerId,
-        name: 'مالك',
-        identifier: 'owner2@fleet.test',
-        password: 'owner-pass-2',
+        ownerId: ownerA.body.owner.id,
+        name: 'مالك أ',
+        identifier: 'owner-a@fleet.test',
+        password: 'owner-pass-1',
       }),
     );
-    const ownerSession = await login('owner2@fleet.test', 'owner-pass-2');
+    const ownerSession = await login('owner-a@fleet.test', 'owner-pass-1');
 
-    const attempt = await api(
+    // His own tenant: he adds a driver and gives him a login.
+    const driver = await api(
+      '/api/drivers',
+      authed(ownerSession.token, 'POST', { name: 'سواق جديد', phone: '01000000099' }),
+    );
+    assert.equal(driver.status, 201, JSON.stringify(driver.body));
+    assert.equal(driver.body.driver.ownerId, ownerA.body.owner.id);
+
+    const driverLogin = await api(
       '/api/accounts',
       authed(ownerSession.token, 'POST', {
         role: 'driver',
-        ownerId,
+        driverId: driver.body.driver.id,
         name: 'سواق جديد',
         identifier: '01000000099',
-        password: 'driver-pass-2',
+        password: 'driver-pass-1',
       }),
     );
-    assert.equal(attempt.status, 403);
-    assert.equal(attempt.body.error.code, 'forbidden');
+    assert.equal(driverLogin.status, 201, JSON.stringify(driverLogin.body));
+
+    // Somebody else's tenant: no.
+    const otherDriver = await api(
+      '/api/drivers',
+      authed(ownerSession.token, 'POST', {
+        ownerId: ownerB.body.owner.id,
+        name: 'سواق تاني',
+        phone: '01000000098',
+      }),
+    );
+    assert.equal(otherDriver.status, 403);
+    const otherAccount = await api(
+      '/api/accounts',
+      authed(ownerSession.token, 'POST', {
+        role: 'owner_admin',
+        ownerId: ownerB.body.owner.id,
+        name: 'أدمن تاني',
+        identifier: 'b2@fleet.test',
+        password: 'owner-pass-2',
+      }),
+    );
+    assert.equal(otherAccount.status, 403);
+
+    // And he cannot promote himself to the platform level: the only roles an
+    // account endpoint makes are owner admins and drivers.
+    const self = await api(
+      '/api/accounts',
+      authed(ownerSession.token, 'POST', {
+        role: 'super_admin',
+        name: 'أنا',
+        identifier: 'root2@fleet.test',
+        password: 'owner-pass-3',
+      }),
+    );
+    assert.equal(self.status, 400);
+    assert.equal(self.body.error.code, 'bad_role');
   });
 
   it('a driver account needs a driver that belongs to the named owner', async () => {

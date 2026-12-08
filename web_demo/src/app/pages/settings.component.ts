@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { StoreService } from '../data/store.service';
 import { ServerService } from '../data/server.service';
@@ -15,6 +15,42 @@ import { ServerService } from '../data/server.service';
           <div class="page-sub">بيانات الجهاز والنسخة والصلاحيات</div>
         </div>
       </div>
+
+      @if (isSuper()) {
+        <mat-card class="card" style="margin-bottom:18px">
+          <div class="server-head">
+            <div>
+              <div class="name">تفاصيل الموقع</div>
+              <div class="muted small">
+                اسم النظام والشعار وبيانات التواصل اللي بتظهر لكل اللي بيدخل. السوبر أدمن بس هو اللي بيعدلها.
+              </div>
+            </div>
+          </div>
+          <div class="platform-form" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;padding:14px 18px 18px">
+            <label>اسم النظام
+              <input class="input" [value]="siteName()" (input)="siteName.set($any($event.target).value)" placeholder="إدارة السواقين" />
+            </label>
+            <label>الشعار (إيموجي أو رابط صورة)
+              <input class="input" dir="ltr" [value]="siteLogo()" (input)="siteLogo.set($any($event.target).value)" placeholder="🚚" />
+            </label>
+            <label>تليفون التواصل
+              <input class="input" dir="ltr" [value]="sitePhone()" (input)="sitePhone.set($any($event.target).value)" placeholder="01000000000" />
+            </label>
+            <label>العنوان
+              <input class="input" [value]="siteAddress()" (input)="siteAddress.set($any($event.target).value)" placeholder="القاهرة" />
+            </label>
+            <label>ملاحظة عامة
+              <input class="input" [value]="siteNote()" (input)="siteNote.set($any($event.target).value)" placeholder="شغالين من 8 لـ 6" />
+            </label>
+            <button class="btn primary" type="button" [disabled]="busy()" (click)="savePlatform()">حفظ تفاصيل الموقع</button>
+          </div>
+          @if (platformMessage()) {
+            <div class="server-note small" [style.color]="platformFailed() ? 'var(--bad-fg)' : 'var(--ok-fg)'">
+              {{ platformMessage() }}
+            </div>
+          }
+        </mat-card>
+      }
 
       <mat-card class="card" style="margin-bottom:18px">
         <div class="line"><div class="name">الدور الحالي</div><span class="spacer"></span><span class="muted">مدير</span></div>
@@ -89,10 +125,64 @@ import { ServerService } from '../data/server.service';
     `,
   ],
 })
-export class SettingsComponent {
+export class SettingsComponent implements OnInit {
   readonly store = inject(StoreService);
   readonly server = inject(ServerService);
   readonly draft = signal(this.server.apiBase());
+
+  // تفاصيل الموقع: السوبر أدمن بس هو اللي بيعدلها.
+  readonly isSuper = computed(() => this.store.role() === 'super');
+  readonly siteName = signal('');
+  readonly siteLogo = signal('');
+  readonly sitePhone = signal('');
+  readonly siteAddress = signal('');
+  readonly siteNote = signal('');
+  readonly platformMessage = signal('');
+  readonly platformFailed = signal(false);
+  readonly busy = signal(false);
+
+  ngOnInit(): void {
+    void this.loadPlatform();
+  }
+
+  async loadPlatform(): Promise<void> {
+    if (!this.isSuper() || !this.server.token()) return;
+    const result = await this.server.request<{
+      settings: {
+        site_name: string;
+        site_logo: string;
+        site_phone: string;
+        site_address: string;
+        site_note: string;
+      };
+    }>('GET', '/api/settings');
+    if (!result.ok || !result.data) {
+      this.platformFailed.set(true);
+      this.platformMessage.set(result.message ?? 'مش قادرين نجيب تفاصيل الموقع.');
+      return;
+    }
+    const settings = result.data.settings;
+    this.siteName.set(settings.site_name ?? '');
+    this.siteLogo.set(settings.site_logo ?? '');
+    this.sitePhone.set(settings.site_phone ?? '');
+    this.siteAddress.set(settings.site_address ?? '');
+    this.siteNote.set(settings.site_note ?? '');
+  }
+
+  async savePlatform(): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    const result = await this.server.request('PUT', '/api/settings', {
+      site_name: this.siteName(),
+      site_logo: this.siteLogo(),
+      site_phone: this.sitePhone(),
+      site_address: this.siteAddress(),
+      site_note: this.siteNote(),
+    });
+    this.busy.set(false);
+    this.platformFailed.set(!result.ok);
+    this.platformMessage.set(result.ok ? 'اتحفظت تفاصيل الموقع' : result.message ?? 'مش عارفين نحفظ.');
+  }
 
   save(): void {
     this.server.setApiBase(this.draft());

@@ -30,13 +30,15 @@ export interface PageDef {
   labelByRole?: Partial<Record<UserRole, string>>;
   icon: string;
   capability: Capability;
+  /** صلاحيات بديلة: الصفحة تظهر لو الدور عنده أي واحدة منها. */
+  capabilities?: Capability[];
   component: Type<unknown>;
   inNav: boolean;
 }
 
 /** سجل الصفحات: القايمة والمسارات والصلاحيات من مكان واحد. */
 export const PAGES: PageDef[] = [
-  { path: 'dashboard', label: 'لوحة التحكم', icon: 'fa-solid fa-chart-pie', capability: 'vehicles.view', component: DashboardComponent, inNav: true },
+  { path: 'dashboard', label: 'لوحة التحكم', icon: 'fa-solid fa-chart-pie', capability: 'vehicles.view', capabilities: ['admin.view', 'vehicles.view'], component: DashboardComponent, inNav: true },
   { path: 'owners', label: 'الملاك', icon: 'fa-solid fa-building-user', capability: 'owners.manage', component: OwnersComponent, inNav: true },
   { path: 'vehicles', label: 'العربيات', labelByRole: { owner: 'عربياتي' }, icon: 'fa-solid fa-truck', capability: 'vehicles.view', component: VehiclesComponent, inNav: true },
   { path: 'vehicles/:id', label: 'تفاصيل العربية', icon: 'fa-solid fa-circle-info', capability: 'vehicles.details', component: VehicleDetailComponent, inNav: false },
@@ -63,7 +65,7 @@ export const PAGES: PageDef[] = [
 
 export function pagesFor(role: UserRole): PageDef[] {
   const allowed = ROLE_PERMISSIONS[role];
-  return PAGES.filter((page) => allowed.includes(page.capability));
+  return PAGES.filter((page) => (page.capabilities ?? [page.capability]).some((cap) => allowed.includes(cap)));
 }
 
 export function navFor(role: UserRole): PageDef[] {
