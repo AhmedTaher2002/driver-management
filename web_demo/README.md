@@ -21,6 +21,28 @@ npx ng build --base-href ./
 - المنشور على الستيجنج: `npx ng build --base-href /ng/` وبعدها ارفع `dist/fleet-preview/browser` على `~/www/ng/` (مع `.htaccess` بتاع الـfallback).
 - للجذر: `npx ng build --base-href /`.
 
+## عنوان السيرفر
+
+الواجهة بتقرأ عنوان الـAPI من `public/config.json` أول ما تفتح:
+
+```json
+{ "apiBase": "https://driver-management.<account>.workers.dev" }
+```
+
+ولو العنوان فاضي، بتفضل نسخة عرض محلية زي ما هي. العنوان كمان بيتغير من شاشة
+الإعدادات على الجهاز نفسه، واللي بيتحفظ هناك بيغلب اللي في الملف.
+
+## النشر على Cloudflare Pages
+
+| الإعداد | القيمة |
+| --- | --- |
+| Root directory | `web_demo` |
+| Build command | `npm ci && npx ng build` |
+| Build output directory | `dist/fleet-preview/browser` |
+
+`public/_redirects` فيه الـSPA fallback (`/* /index.html 200`)، فمش محتاج إعداد
+إضافي.
+
 ## الشاشات
 
 1. `/login` اختيار الدور
