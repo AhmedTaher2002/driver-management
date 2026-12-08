@@ -12141,6 +12141,17 @@ class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
       'REFERENCES toll_cards (id)',
     ),
   );
+  static const VerificationMeta _thumbnailMeta = const VerificationMeta(
+    'thumbnail',
+  );
+  @override
+  late final GeneratedColumn<String> thumbnail = GeneratedColumn<String>(
+    'thumbnail',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdByDeviceIdMeta = const VerificationMeta(
     'createdByDeviceId',
   );
@@ -12212,6 +12223,7 @@ class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
     approvalStatus,
     rejectionReason,
     tollCardId,
+    thumbnail,
     createdByDeviceId,
     reviewedAt,
     createdAt,
@@ -12306,6 +12318,12 @@ class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
           data['toll_card_id']!,
           _tollCardIdMeta,
         ),
+      );
+    }
+    if (data.containsKey('thumbnail')) {
+      context.handle(
+        _thumbnailMeta,
+        thumbnail.isAcceptableOrUnknown(data['thumbnail']!, _thumbnailMeta),
       );
     }
     if (data.containsKey('created_by_device_id')) {
@@ -12406,6 +12424,10 @@ class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
         DriftSqlType.string,
         data['${effectivePrefix}toll_card_id'],
       ),
+      thumbnail: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}thumbnail'],
+      ),
       createdByDeviceId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}created_by_device_id'],
@@ -12460,6 +12482,11 @@ class Expense extends DataClass implements Insertable<Expense> {
   /// The toll card this expense was paid with, when it is a toll expense and a
   /// card was used. Null for cash and for every other category.
   final String? tollCardId;
+
+  /// The receipt thumbnail that rides with this row: a small JPEG, base64
+  /// encoded, made on the phone when the photo is saved. The full-size photo
+  /// stays on the device. Null when the expense has no photo.
+  final String? thumbnail;
   final String? createdByDeviceId;
   final int? reviewedAt;
   final int createdAt;
@@ -12478,6 +12505,7 @@ class Expense extends DataClass implements Insertable<Expense> {
     required this.approvalStatus,
     this.rejectionReason,
     this.tollCardId,
+    this.thumbnail,
     this.createdByDeviceId,
     this.reviewedAt,
     required this.createdAt,
@@ -12519,6 +12547,9 @@ class Expense extends DataClass implements Insertable<Expense> {
     if (!nullToAbsent || tollCardId != null) {
       map['toll_card_id'] = Variable<String>(tollCardId);
     }
+    if (!nullToAbsent || thumbnail != null) {
+      map['thumbnail'] = Variable<String>(thumbnail);
+    }
     if (!nullToAbsent || createdByDeviceId != null) {
       map['created_by_device_id'] = Variable<String>(createdByDeviceId);
     }
@@ -12557,6 +12588,9 @@ class Expense extends DataClass implements Insertable<Expense> {
       tollCardId: tollCardId == null && nullToAbsent
           ? const Value.absent()
           : Value(tollCardId),
+      thumbnail: thumbnail == null && nullToAbsent
+          ? const Value.absent()
+          : Value(thumbnail),
       createdByDeviceId: createdByDeviceId == null && nullToAbsent
           ? const Value.absent()
           : Value(createdByDeviceId),
@@ -12591,6 +12625,7 @@ class Expense extends DataClass implements Insertable<Expense> {
       ),
       rejectionReason: serializer.fromJson<String?>(json['rejectionReason']),
       tollCardId: serializer.fromJson<String?>(json['tollCardId']),
+      thumbnail: serializer.fromJson<String?>(json['thumbnail']),
       createdByDeviceId: serializer.fromJson<String?>(
         json['createdByDeviceId'],
       ),
@@ -12620,6 +12655,7 @@ class Expense extends DataClass implements Insertable<Expense> {
       ),
       'rejectionReason': serializer.toJson<String?>(rejectionReason),
       'tollCardId': serializer.toJson<String?>(tollCardId),
+      'thumbnail': serializer.toJson<String?>(thumbnail),
       'createdByDeviceId': serializer.toJson<String?>(createdByDeviceId),
       'reviewedAt': serializer.toJson<int?>(reviewedAt),
       'createdAt': serializer.toJson<int>(createdAt),
@@ -12641,6 +12677,7 @@ class Expense extends DataClass implements Insertable<Expense> {
     ApprovalStatus? approvalStatus,
     Value<String?> rejectionReason = const Value.absent(),
     Value<String?> tollCardId = const Value.absent(),
+    Value<String?> thumbnail = const Value.absent(),
     Value<String?> createdByDeviceId = const Value.absent(),
     Value<int?> reviewedAt = const Value.absent(),
     int? createdAt,
@@ -12661,6 +12698,7 @@ class Expense extends DataClass implements Insertable<Expense> {
         ? rejectionReason.value
         : this.rejectionReason,
     tollCardId: tollCardId.present ? tollCardId.value : this.tollCardId,
+    thumbnail: thumbnail.present ? thumbnail.value : this.thumbnail,
     createdByDeviceId: createdByDeviceId.present
         ? createdByDeviceId.value
         : this.createdByDeviceId,
@@ -12695,6 +12733,7 @@ class Expense extends DataClass implements Insertable<Expense> {
       tollCardId: data.tollCardId.present
           ? data.tollCardId.value
           : this.tollCardId,
+      thumbnail: data.thumbnail.present ? data.thumbnail.value : this.thumbnail,
       createdByDeviceId: data.createdByDeviceId.present
           ? data.createdByDeviceId.value
           : this.createdByDeviceId,
@@ -12722,6 +12761,7 @@ class Expense extends DataClass implements Insertable<Expense> {
           ..write('approvalStatus: $approvalStatus, ')
           ..write('rejectionReason: $rejectionReason, ')
           ..write('tollCardId: $tollCardId, ')
+          ..write('thumbnail: $thumbnail, ')
           ..write('createdByDeviceId: $createdByDeviceId, ')
           ..write('reviewedAt: $reviewedAt, ')
           ..write('createdAt: $createdAt, ')
@@ -12745,6 +12785,7 @@ class Expense extends DataClass implements Insertable<Expense> {
     approvalStatus,
     rejectionReason,
     tollCardId,
+    thumbnail,
     createdByDeviceId,
     reviewedAt,
     createdAt,
@@ -12767,6 +12808,7 @@ class Expense extends DataClass implements Insertable<Expense> {
           other.approvalStatus == this.approvalStatus &&
           other.rejectionReason == this.rejectionReason &&
           other.tollCardId == this.tollCardId &&
+          other.thumbnail == this.thumbnail &&
           other.createdByDeviceId == this.createdByDeviceId &&
           other.reviewedAt == this.reviewedAt &&
           other.createdAt == this.createdAt &&
@@ -12787,6 +12829,7 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
   final Value<ApprovalStatus> approvalStatus;
   final Value<String?> rejectionReason;
   final Value<String?> tollCardId;
+  final Value<String?> thumbnail;
   final Value<String?> createdByDeviceId;
   final Value<int?> reviewedAt;
   final Value<int> createdAt;
@@ -12806,6 +12849,7 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
     this.approvalStatus = const Value.absent(),
     this.rejectionReason = const Value.absent(),
     this.tollCardId = const Value.absent(),
+    this.thumbnail = const Value.absent(),
     this.createdByDeviceId = const Value.absent(),
     this.reviewedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -12826,6 +12870,7 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
     required ApprovalStatus approvalStatus,
     this.rejectionReason = const Value.absent(),
     this.tollCardId = const Value.absent(),
+    this.thumbnail = const Value.absent(),
     this.createdByDeviceId = const Value.absent(),
     this.reviewedAt = const Value.absent(),
     required int createdAt,
@@ -12852,6 +12897,7 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
     Expression<String>? approvalStatus,
     Expression<String>? rejectionReason,
     Expression<String>? tollCardId,
+    Expression<String>? thumbnail,
     Expression<String>? createdByDeviceId,
     Expression<int>? reviewedAt,
     Expression<int>? createdAt,
@@ -12872,6 +12918,7 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
       if (approvalStatus != null) 'approval_status': approvalStatus,
       if (rejectionReason != null) 'rejection_reason': rejectionReason,
       if (tollCardId != null) 'toll_card_id': tollCardId,
+      if (thumbnail != null) 'thumbnail': thumbnail,
       if (createdByDeviceId != null) 'created_by_device_id': createdByDeviceId,
       if (reviewedAt != null) 'reviewed_at': reviewedAt,
       if (createdAt != null) 'created_at': createdAt,
@@ -12894,6 +12941,7 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
     Value<ApprovalStatus>? approvalStatus,
     Value<String?>? rejectionReason,
     Value<String?>? tollCardId,
+    Value<String?>? thumbnail,
     Value<String?>? createdByDeviceId,
     Value<int?>? reviewedAt,
     Value<int>? createdAt,
@@ -12914,6 +12962,7 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
       approvalStatus: approvalStatus ?? this.approvalStatus,
       rejectionReason: rejectionReason ?? this.rejectionReason,
       tollCardId: tollCardId ?? this.tollCardId,
+      thumbnail: thumbnail ?? this.thumbnail,
       createdByDeviceId: createdByDeviceId ?? this.createdByDeviceId,
       reviewedAt: reviewedAt ?? this.reviewedAt,
       createdAt: createdAt ?? this.createdAt,
@@ -12966,6 +13015,9 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
     if (tollCardId.present) {
       map['toll_card_id'] = Variable<String>(tollCardId.value);
     }
+    if (thumbnail.present) {
+      map['thumbnail'] = Variable<String>(thumbnail.value);
+    }
     if (createdByDeviceId.present) {
       map['created_by_device_id'] = Variable<String>(createdByDeviceId.value);
     }
@@ -13002,6 +13054,7 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
           ..write('approvalStatus: $approvalStatus, ')
           ..write('rejectionReason: $rejectionReason, ')
           ..write('tollCardId: $tollCardId, ')
+          ..write('thumbnail: $thumbnail, ')
           ..write('createdByDeviceId: $createdByDeviceId, ')
           ..write('reviewedAt: $reviewedAt, ')
           ..write('createdAt: $createdAt, ')
@@ -35207,6 +35260,7 @@ typedef $$ExpensesTableCreateCompanionBuilder = ExpensesCompanion Function({
   required ApprovalStatus approvalStatus,
   Value<String?> rejectionReason,
   Value<String?> tollCardId,
+  Value<String?> thumbnail,
   Value<String?> createdByDeviceId,
   Value<int?> reviewedAt,
   required int createdAt,
@@ -35227,6 +35281,7 @@ typedef $$ExpensesTableUpdateCompanionBuilder = ExpensesCompanion Function({
   Value<ApprovalStatus> approvalStatus,
   Value<String?> rejectionReason,
   Value<String?> tollCardId,
+  Value<String?> thumbnail,
   Value<String?> createdByDeviceId,
   Value<int?> reviewedAt,
   Value<int> createdAt,
@@ -35356,6 +35411,11 @@ class $$ExpensesTableFilterComposer
 
   ColumnFilters<String> get rejectionReason => $composableBuilder(
     column: $table.rejectionReason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get thumbnail => $composableBuilder(
+    column: $table.thumbnail,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -35526,6 +35586,11 @@ class $$ExpensesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get thumbnail => $composableBuilder(
+    column: $table.thumbnail,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get createdByDeviceId => $composableBuilder(
     column: $table.createdByDeviceId,
     builder: (column) => ColumnOrderings(column),
@@ -35688,6 +35753,9 @@ class $$ExpensesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get thumbnail =>
+      $composableBuilder(column: $table.thumbnail, builder: (column) => column);
+
   GeneratedColumn<String> get createdByDeviceId => $composableBuilder(
     column: $table.createdByDeviceId,
     builder: (column) => column,
@@ -35845,6 +35913,7 @@ class $$ExpensesTableTableManager
                 Value<ApprovalStatus> approvalStatus = const Value.absent(),
                 Value<String?> rejectionReason = const Value.absent(),
                 Value<String?> tollCardId = const Value.absent(),
+                Value<String?> thumbnail = const Value.absent(),
                 Value<String?> createdByDeviceId = const Value.absent(),
                 Value<int?> reviewedAt = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
@@ -35864,6 +35933,7 @@ class $$ExpensesTableTableManager
                 approvalStatus: approvalStatus,
                 rejectionReason: rejectionReason,
                 tollCardId: tollCardId,
+                thumbnail: thumbnail,
                 createdByDeviceId: createdByDeviceId,
                 reviewedAt: reviewedAt,
                 createdAt: createdAt,
@@ -35885,6 +35955,7 @@ class $$ExpensesTableTableManager
                 required ApprovalStatus approvalStatus,
                 Value<String?> rejectionReason = const Value.absent(),
                 Value<String?> tollCardId = const Value.absent(),
+                Value<String?> thumbnail = const Value.absent(),
                 Value<String?> createdByDeviceId = const Value.absent(),
                 Value<int?> reviewedAt = const Value.absent(),
                 required int createdAt,
@@ -35904,6 +35975,7 @@ class $$ExpensesTableTableManager
                 approvalStatus: approvalStatus,
                 rejectionReason: rejectionReason,
                 tollCardId: tollCardId,
+                thumbnail: thumbnail,
                 createdByDeviceId: createdByDeviceId,
                 reviewedAt: reviewedAt,
                 createdAt: createdAt,

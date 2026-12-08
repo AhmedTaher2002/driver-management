@@ -1,9 +1,12 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../core/media/receipt_thumbnail.dart';
+import '../core/media/receipt_thumbnail.dart';
 import '../core/time/clock.dart';
 import '../services/auth/pin_service.dart';
 import 'auth_controller.dart';
@@ -203,6 +206,18 @@ final attachmentServiceProvider = FutureProvider<AttachmentService>((
   return AttachmentService(
     repository: ref.watch(attachmentRepositoryProvider),
     root: Directory(p.join(support.path, 'attachments')),
+    // The receipt thumbnail is made here, at save time on the phone: the
+    // full-size photo stays on the device and only the small JPEG goes to the
+    // server with the expense row.
+    onReceiptSaved: (expenseId, bytes) async {
+      final thumbnail = await ReceiptThumbnail.fromBytes(
+        Uint8List.fromList(bytes),
+      );
+      if (thumbnail == null) return;
+      await ref
+          .read(expenseRepositoryProvider)
+          .setThumbnail(expenseId, thumbnail);
+    },
   );
 });
 

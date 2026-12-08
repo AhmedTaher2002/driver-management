@@ -378,6 +378,9 @@ class ServerSyncService {
       'currency': payload['currency'] ?? 'EGP',
       'description': payload['description'],
       'expenseDate': payload['expenseDate'],
+      // The receipt thumbnail rides inside the row; the full-size photo stays
+      // on the driver's phone unless a bucket is configured.
+      if (payload['thumbnail'] != null) 'thumbnail': payload['thumbnail'],
     };
   }
 
@@ -513,6 +516,7 @@ class ServerSyncService {
               expenseDate: (row['expenseDate'] as num?)?.toInt() ??
                   clock.nowEpochMillis(),
               approvalStatus: _localApproval('${row['approvalStatus']}'),
+              thumbnail: Value(row['thumbnail'] as String?),
               createdAt: (row['createdAt'] as num?)?.toInt() ??
                   clock.nowEpochMillis(),
               updatedAt: (row['updatedAt'] as num?)?.toInt() ??

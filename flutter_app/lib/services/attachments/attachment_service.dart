@@ -15,10 +15,30 @@ import '../../domain/enums.dart';
 /// copied bytes so verification and de-duplication both work on what is
 /// actually stored.
 class AttachmentService {
-  AttachmentService({required this.repository, required this.root});
+  AttachmentService({
+    required this.repository,
+    required this.root,
+    this.onReceiptSaved,
+  });
 
   final AttachmentRepository repository;
   final Directory root;
+
+  /// Called right after a receipt photo for an expense is stored, with the
+  /// expense id and the stored bytes. The app uses it to make the small
+  /// thumbnail that rides with the expense row. Runs on the device, offline.
+  final Future<void> Function(String expenseId, List<int> bytes)? onReceiptSaved;
+
+  Future<void> _afterReceiptStored({
+    required AttachmentOwnerType ownerType,
+    required String ownerId,
+    required AttachmentKind kind,
+    required List<int> bytes,
+  }) async {
+    if (ownerType != AttachmentOwnerType.expense) return;
+    if (kind != AttachmentKind.receipt) return;
+    await onReceiptSaved?.call(ownerId, bytes);
+  }
 
   /// Stores bytes that arrived over the network. The SHA-256 is verified
   /// against [expectedSha256] before anything is written, so a truncated or
@@ -45,7 +65,7 @@ class AttachmentService {
         'att-${digest.substring(0, 16)}-${DateTime.now().microsecondsSinceEpoch}';
     final target = File(p.join(directory.path, '$id$extension'));
     await target.writeAsBytes(bytes, flush: true);
-    return repository.add(
+    final attachment = await repository.add(
       ownerType: ownerType,
       ownerId: ownerId,
       kind: kind,
@@ -55,6 +75,13 @@ class AttachmentService {
       sha256: digest,
       announceToPeers: false,
     );
+    await _afterReceiptStored(
+      ownerType: ownerType,
+      ownerId: ownerId,
+      kind: kind,
+      bytes: bytes,
+    );
+    return attachment;
   }
 
   Future<Attachment> importFile({
@@ -82,7 +109,7 @@ class AttachmentService {
         'att-${digest.substring(0, 16)}-${DateTime.now().microsecondsSinceEpoch}';
     final target = File(p.join(directory.path, '$id$extension'));
     await target.writeAsBytes(bytes, flush: true);
-    return repository.add(
+    final attachment = await repository.add(
       ownerType: ownerType,
       ownerId: ownerId,
       kind: kind,
@@ -92,6 +119,13 @@ class AttachmentService {
       sha256: digest,
       capturedAtMs: capturedAt?.millisecondsSinceEpoch,
     );
+    await _afterReceiptStored(
+      ownerType: ownerType,
+      ownerId: ownerId,
+      kind: kind,
+      bytes: bytes,
+    );
+    return attachment;
   }
 
   Future<File?> fileOf(Attachment attachment) async {

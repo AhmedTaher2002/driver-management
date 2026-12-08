@@ -66,7 +66,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -80,6 +80,11 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(maintenanceRecords);
         await m.createTable(tollCards);
         await m.addColumn(expenses, expenses.tollCardId);
+      }
+      if (from < 8) {
+        // v8 adds the receipt thumbnail that travels inside the expense row, so
+        // the owner sees the receipt even with no photo bucket configured.
+        await m.addColumn(expenses, expenses.thumbnail);
       }
       if (from < 7) {
         // v7 added the connection to the server replica: where the pull got to,

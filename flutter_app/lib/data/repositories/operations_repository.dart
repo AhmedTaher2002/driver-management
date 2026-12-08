@@ -677,6 +677,7 @@ class ExpenseRepository extends RepositoryBase {
     String? description,
     DateTime? expenseDate,
     String? tollCardId,
+    String? thumbnail,
   }) async {
     final id = newId();
     final now = nowMs();
@@ -698,6 +699,7 @@ class ExpenseRepository extends RepositoryBase {
                   .millisecondsSinceEpoch,
               approvalStatus: ApprovalStatus.pending,
               tollCardId: Value(tollCardId),
+              thumbnail: Value(thumbnail),
               createdByDeviceId: Value(deviceId),
               createdAt: now,
               updatedAt: now,
@@ -718,6 +720,31 @@ class ExpenseRepository extends RepositoryBase {
       );
     });
     return (db.select(db.expenses)..where((t) => t.id.equals(id))).getSingle();
+  }
+
+  /// Stores the receipt thumbnail made on this phone and queues the row for
+  /// sync, so the owner sees the receipt on a deployment with no photo bucket.
+  /// Called when a receipt photo is saved, before anything goes to the network.
+  Future<void> setThumbnail(String expenseId, String? thumbnailBase64) async {
+    final expense = await (db.select(
+      db.expenses,
+    )..where((t) => t.id.equals(expenseId))).getSingleOrNull();
+    if (expense == null) return;
+    if (expense.thumbnail == thumbnailBase64) return;
+    final updated = expense.copyWith(
+      thumbnail: Value(thumbnailBase64),
+      updatedAt: nowMs(),
+      version: expense.version + 1,
+    );
+    await db.transaction(() async {
+      await db.update(db.expenses).replace(updated);
+      await enqueueSync(
+        entityType: 'expense',
+        entityId: expenseId,
+        operationType: SyncOperationType.update,
+        payload: updated.toJson(),
+      );
+    });
   }
 
   Future<void> review(

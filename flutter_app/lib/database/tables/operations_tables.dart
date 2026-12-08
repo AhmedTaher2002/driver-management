@@ -133,6 +133,11 @@ class Expenses extends Table {
   /// The toll card this expense was paid with, when it is a toll expense and a
   /// card was used. Null for cash and for every other category.
   TextColumn get tollCardId => text().nullable().references(TollCards, #id)();
+
+  /// The receipt thumbnail that rides with this row: a small JPEG, base64
+  /// encoded, made on the phone when the photo is saved. The full-size photo
+  /// stays on the device. Null when the expense has no photo.
+  TextColumn get thumbnail => text().nullable()();
   TextColumn get createdByDeviceId => text().nullable()();
   IntColumn get reviewedAt => integer().nullable()();
   IntColumn get createdAt => integer()();
