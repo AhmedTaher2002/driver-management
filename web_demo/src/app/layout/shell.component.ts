@@ -49,6 +49,12 @@ interface NavItem {
           </nav>
 
           <div class="side-foot">
+            @if (store.serverAuthed()) {
+              <span class="role-chip" style="margin-bottom:8px">
+                <i class="fa-solid fa-cloud"></i>
+                داخل بحساب على السيرفر — الصفحات دي بيانات عرض
+              </span>
+            }
             <span class="role-chip">
               <i class="fa-solid" [class.fa-user-shield]="store.role() === 'super'" [class.fa-building]="store.role() === 'owner'" [class.fa-id-card]="store.role() === 'driver'"></i>
               {{ store.scopeLabel() }}

@@ -25,16 +25,20 @@ import { StoreService } from '../data/store.service';
         <div class="fields">
           <mat-form-field appearance="outline">
             <mat-label>الإيميل أو الموبايل</mat-label>
-            <input matInput [(ngModel)]="identifier" (keyup.enter)="submit()" placeholder="name@company.eg" />
+            <input matInput [(ngModel)]="identifier" (keyup.enter)="submit()" dir="ltr"
+                   placeholder="01xxxxxxxxx أو name@company.eg" autocomplete="username" />
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>كلمة المرور</mat-label>
-            <input matInput type="password" [(ngModel)]="password" (keyup.enter)="submit()" />
+            <input matInput type="password" [(ngModel)]="password" (keyup.enter)="submit()"
+                   autocomplete="current-password" />
           </mat-form-field>
           @if (error()) {
             <div class="error"><i class="fa-solid fa-circle-exclamation"></i>{{ error() }}</div>
           }
-          <button mat-flat-button color="primary" class="submit" (click)="submit()">دخول</button>
+          <button mat-flat-button color="primary" class="submit" (click)="submit()" [disabled]="busy()">
+            {{ busy() ? 'بنحاول…' : 'دخول' }}
+          </button>
         </div>
 
         @if (server.apiBase()) {
@@ -85,6 +89,7 @@ export class LoginComponent {
   identifier = '';
   password = '';
   readonly error = signal('');
+  readonly busy = signal(false);
 
   constructor() {
     // لو فيه سيرفر متسجل، بنسأله عن حالته بدل ما نفترض إنه شغال.
@@ -95,13 +100,28 @@ export class LoginComponent {
     void this.server.check();
   }
 
-  submit(): void {
+  async submit(): Promise<void> {
+    this.error.set('');
+
+    // لو فيه سيرفر متسجل، الدخول بيتحقق منه هو - الرقم أو الإيميل زي ما هما.
+    if (this.server.apiBase()) {
+      this.busy.set(true);
+      const result = await this.server.login(this.identifier, this.password);
+      this.busy.set(false);
+      if (!result.ok) {
+        this.error.set(result.message ?? 'مش عارفين ندخلك');
+        return;
+      }
+      this.store.enterFromServer('super');
+      void this.router.navigate([this.store.homeFor(this.store.role())]);
+      return;
+    }
+
     const result = this.store.login(this.identifier, this.password);
     if (!result.ok) {
       this.error.set(result.message ?? 'مش عارفين ندخلك');
       return;
     }
-    this.error.set('');
     void this.router.navigate([this.store.homeFor(this.store.role())]);
   }
 }

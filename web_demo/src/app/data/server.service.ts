@@ -1,6 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 
 const STORAGE_KEY = 'fleet-api-base';
+const TOKEN_KEY = 'fleet-api-token';
 
 export type ServerStatus = 'unknown' | 'checking' | 'online' | 'offline';
 
@@ -74,6 +75,74 @@ export class ServerService {
     }
   }
 
+  // ------------------------------------------------------- الدخول الحقيقي
+  /** توكن الجلسة اللي رجع من السيرفر بعد دخول ناجح. */
+  readonly token = signal<string>(this.storedToken());
+
+  /**
+   * دخول على السيرفر نفسه، مش على بيانات العرض.
+   *
+   * الرقم بيتكتب زي ما هو (01... أو +20...)، ولو الشكل اللي اتكتب مااتقبلش
+   * بنجرّب الشكل التاني، لأن الحساب متسجل بشكل واحد منهم بس.
+   */
+  async login(identifier: string, password: string): Promise<{ ok: boolean; message?: string }> {
+    const base = this.apiBase();
+    if (!base) return { ok: false, message: 'مفيش سيرفر متسجل.' };
+    const candidates = loginIdentifiers(identifier);
+    if (candidates.length === 0) return { ok: false, message: 'اكتب الإيميل أو رقم الموبايل.' };
+
+    let message = 'الرقم أو كلمة المرور غلط.';
+    for (const candidate of candidates) {
+      let response: Response;
+      try {
+        response = await fetch(`${base}/api/auth/login`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ identifier: candidate, password }),
+        });
+      } catch {
+        return { ok: false, message: 'مش قادرين نوصل للسيرفر.' };
+      }
+      if (response.status === 200) {
+        const body = (await response.json().catch(() => null)) as { token?: unknown } | null;
+        const token = typeof body?.token === 'string' ? body.token : '';
+        if (!token) return { ok: false, message: 'السيرفر مردّش جلسة.' };
+        this.setToken(token);
+        return { ok: true };
+      }
+      if (response.status === 400) {
+        message = 'اكتب الرقم وكلمة المرور.';
+        continue;
+      }
+      if (response.status !== 401) {
+        message = `السيرفر رد بكود ${response.status}.`;
+      }
+    }
+    return { ok: false, message };
+  }
+
+  signOut(): void {
+    this.setToken('');
+  }
+
+  private setToken(value: string): void {
+    this.token.set(value);
+    try {
+      if (value) localStorage.setItem(TOKEN_KEY, value);
+      else localStorage.removeItem(TOKEN_KEY);
+    } catch {
+      // التخزين مقفول: التوكن بيفضل في الذاكرة
+    }
+  }
+
+  private storedToken(): string {
+    try {
+      return (localStorage.getItem(TOKEN_KEY) || '').trim();
+    } catch {
+      return '';
+    }
+  }
+
   private clean(value: string): string {
     return (value || '').trim().replace(/\/+$/, '');
   }
@@ -85,4 +154,18 @@ export class ServerService {
       return '';
     }
   }
+}
+
+/**
+ * أشكال الهوية اللي بنجرّبها على السيرفر: زي ما اتكتبت، وكمان الشكل المحلي
+ * (01...) والدولي (+20...) للرقم نفسه، لأن الحساب متسجل بواحد منهم بس.
+ */
+export function loginIdentifiers(raw: string): string[] {
+  const cleaned = (raw || '').trim().replace(/[\s\-()]/g, '');
+  if (!cleaned) return [];
+  if (cleaned.includes('@')) return [cleaned.toLowerCase()];
+  const out = [cleaned];
+  if (/^\+20\d{8,}$/.test(cleaned)) out.push(`0${cleaned.slice(3)}`);
+  if (/^0\d{8,}$/.test(cleaned)) out.push(`+20${cleaned.slice(1)}`);
+  return [...new Set(out)];
 }

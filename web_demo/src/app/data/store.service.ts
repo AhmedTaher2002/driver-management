@@ -62,6 +62,8 @@ export class StoreService {
   readonly superAdminExists = computed(() => this.superAdmin() !== null);
   /** داخل ولا لأ — الصفحات كلها ورا تسجيل الدخول. */
   readonly signedIn = signal(false);
+  /** الدخول ده اتحقق منه على السيرفر الحقيقي، مش على بيانات العرض. */
+  readonly serverAuthed = signal(false);
   /** السواق اللي داخل دلوقتي (لما الدور سواق). */
   readonly sessionDriverId = signal(DEMO_SESSION.driverId);
 
@@ -120,6 +122,17 @@ export class StoreService {
     localStorage.setItem(SUPER_ADMIN_KEY, JSON.stringify(account));
     this.superAdmin.set(account);
     this.setRole('super', null);
+    this.signedIn.set(true);
+    localStorage.setItem('fleet-signedin', '1');
+  }
+
+  /**
+   * دخول اتحقق منه على السيرفر: الصلاحيات بتفتح، بس الصفحات نفسها لسه بيانات
+   * عرض محلية، وده مكتوب في الواجهة عشان ماحدش يفتكره بيانات حقيقية.
+   */
+  enterFromServer(role: UserRole): void {
+    this.serverAuthed.set(true);
+    this.setRole(role, null);
     this.signedIn.set(true);
     localStorage.setItem('fleet-signedin', '1');
   }
