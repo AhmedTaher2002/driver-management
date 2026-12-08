@@ -40,6 +40,33 @@ the build command empty and run it once from this folder:
 npx wrangler d1 migrations apply fleet-db --remote
 ```
 
+### First run on a fresh deployment
+
+A new database has no accounts, so there is nobody to sign in as. Setup runs
+exactly once:
+
+```bash
+# 1. a one-time secret, set on the Worker (never in the repository)
+npx wrangler secret put SETUP_TOKEN
+
+# 2. create the super admin, using the same name, email or phone and password
+#    the app's first-run screen asks for
+curl -X POST https://<worker-host>/api/setup \
+  -H 'content-type: application/json' \
+  -H 'x-setup-token: <the secret you just set>' \
+  -d '{"name":"...","identifier":"...","password":"..."}'
+
+# 3. once it answers 201, remove the secret so the route is closed for good
+npx wrangler secret delete SETUP_TOKEN
+```
+
+Setup refuses to run when the accounts table already has a row, so a second call
+answers 409 and creates nothing. With the super admin signed in, the rest of the
+deployment is provisioned through the API, one real record at a time:
+`POST /api/owners`, `POST /api/drivers`, `POST /api/vehicles`, and
+`POST /api/accounts` for the owner's and the driver's login. No demo accounts, no
+default password.
+
 **Never seed a deployed database.** `npm run seed:remote` writes the five demo
 logins (password `1234`) and synthetic owners, drivers, cars, trips and expenses
 into whatever database it points at. Those accounts must never exist on a
@@ -61,6 +88,12 @@ once the owner has the data:
 - **The change feed** (`sync_changes`) is append-only and never trimmed, so the
   server also keeps a history of every change it ever accepted.
 - **Sessions** expire after `SESSION_TTL_HOURS` (30 days) and can be revoked.
+
+The one piece that is configurable today is photo retention: set the number of
+days in `PHOTO_RETENTION_DAYS` in `wrangler.toml` and apply the matching rule to
+the bucket with `npm run photos:retention <days>` (needs R2: Edit). R2 then
+deletes the objects; the `attachments` row stays behind, so a URL that outlives
+the object answers 404 rather than leaking anything.
 
 Nothing is purged after the owner's phone has pulled a row. Making the server
 match "the phone is where the data lives" needs one of:

@@ -19,3 +19,8 @@ bucket_name = "fleet-attachments"
 [vars]
 SESSION_TTL_HOURS = "720"
 PBKDF2_ITERATIONS = "120000"
+
+# Days after upload before R2 deletes a photo. Empty means no rule has been set
+# yet. It is a deployment decision: put the same number in the bucket's lifecycle
+# rule with `npm run photos:retention <days>`.
+PHOTO_RETENTION_DAYS = ""
