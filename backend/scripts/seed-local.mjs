@@ -1,13 +1,19 @@
 /**
- * Seeds D1 with the same two-owner sample the tests use, so `wrangler dev` (or a
- * fresh deployment) has something to answer with.
+ * Seeds D1 with the same two-owner sample the tests use, so `wrangler dev` has
+ * something to answer with.
  *
  *   npm run migrate:local
  *   npm run seed:local
  *
- * Against a deployed database, pass --remote explicitly (npm run seed:remote).
- * It writes the demo owners, drivers, vehicles, trips and the five demo logins
- * into that database, so only run it on a database you mean to fill.
+ * LOCAL OR DISPOSABLE DATABASES ONLY. This writes the five demo logins
+ * (root@fleet.test and friends, password 1234) plus synthetic owners, drivers,
+ * vehicles, trips and expenses. Those logins must never exist on a database
+ * anyone can reach: migration 0003 disables them, and this seed is the only
+ * thing that switches them back on.
+ *
+ * --remote exists for a throwaway environment you are about to destroy. Never
+ * point it at the database behind a real deployment, and never put it in a build
+ * command.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -121,6 +127,14 @@ INSERT INTO statement_settlement_events (id, owner_id, settlement_id, action, no
   ('evt_b1', 'own_b', 'set_b1', 'settled', 'تم الحساب مع السواق', 'acc_owner_b', ${now + 86400000});
 `);
 
+// The demo accounts are switched back on here on purpose: migration 0003
+// disables them everywhere, and this seed is the only thing allowed to undo
+// that - on a local or disposable database.
+lines.push(`
+UPDATE accounts SET active = 1
+ WHERE id IN ('acc_super', 'acc_owner_a', 'acc_owner_b', 'acc_driver_a1', 'acc_driver_b1');
+`);
+
 const file = join(mkdtempSync(join(tmpdir(), 'fleet-seed-')), 'seed.sql');
 // INSERT OR IGNORE so the same seed can be applied again without duplicating rows
 writeFileSync(file, lines.join('\n').replaceAll('INSERT INTO', 'INSERT OR IGNORE INTO'), 'utf8');
@@ -133,7 +147,14 @@ execFileSync(
   { stdio: 'inherit' },
 );
 
-console.log(remote ? '\nSeeded the deployed D1. Logins (password 1234):' : '\nSeeded local D1. Logins (password 1234):');
+if (remote) {
+  console.log(
+    '\nWARNING: seeded a REMOTE database with demo logins (password 1234).\n' +
+      'Those accounts must not survive anywhere reachable. Destroy this environment\n' +
+      'when you are done, or run the disable step in migration 0003 against it.',
+  );
+}
+console.log(remote ? '\nSeeded the remote D1. Logins (password 1234):' : '\nSeeded local D1. Logins (password 1234):');
 for (const account of accounts) {
   console.log(`  ${account.role.padEnd(12)} ${account.email ?? account.phone}`);
 }

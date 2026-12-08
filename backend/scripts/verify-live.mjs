@@ -27,7 +27,23 @@ const PHOTO = new Uint8Array([
 ]);
 
 if (!BASE) {
-  console.error('usage: node scripts/verify-live.mjs https://<worker-host> [password]');
+  console.error(
+    'usage: node scripts/verify-live.mjs https://<worker-host> [password] [--allow-demo-accounts]',
+  );
+  process.exit(2);
+}
+
+// This script signs in with the demo accounts (password 1234) and writes a
+// synthetic trip and a synthetic photo. That is fine on a local server or on a
+// throwaway environment, and it must never happen on a real deployment.
+const ALLOW_DEMO = process.argv.includes('--allow-demo-accounts');
+const LOCAL = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(BASE);
+if (!LOCAL && !ALLOW_DEMO) {
+  console.error(
+    'Refusing to run: this uses the demo accounts and writes synthetic data.\n' +
+      'Point it at a local server, or at a disposable environment you are about to\n' +
+      'destroy, and pass --allow-demo-accounts to confirm that is what you mean.',
+  );
   process.exit(2);
 }
 

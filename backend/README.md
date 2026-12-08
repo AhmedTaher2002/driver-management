@@ -38,11 +38,41 @@ the build command empty and run it once from this folder:
 
 ```bash
 npx wrangler d1 migrations apply fleet-db --remote
-npm run seed:remote   # optional: the demo owners, drivers, cars and logins below
 ```
 
-`seed:remote` uses `INSERT OR IGNORE`, so running it twice does not duplicate
-rows.
+**Never seed a deployed database.** `npm run seed:remote` writes the five demo
+logins (password `1234`) and synthetic owners, drivers, cars, trips and expenses
+into whatever database it points at. Those accounts must never exist on a
+deployment anyone can reach. Demo accounts and the synthetic trip/photo checks
+belong to a local database or to a throwaway environment that is destroyed
+afterwards. Migration `0003_disable_demo_logins.sql` disables those five accounts
+and revokes their sessions if a database was ever seeded by mistake.
+
+## What the server keeps, and for how long
+
+As of this commit the server keeps a full copy. It is not a relay that forgets
+once the owner has the data:
+
+- **Trips and expenses** stay in D1 indefinitely. A delete on the phone is a
+  tombstone (`deleted_at`); the row itself is never removed.
+- **Photos** stay in R2 indefinitely. There is no delete path in the API and no
+  R2 lifecycle rule, so the object and its `attachments` row outlive the trip
+  they belong to.
+- **The change feed** (`sync_changes`) is append-only and never trimmed, so the
+  server also keeps a history of every change it ever accepted.
+- **Sessions** expire after `SESSION_TTL_HOURS` (30 days) and can be revoked.
+
+Nothing is purged after the owner's phone has pulled a row. Making the server
+match "the phone is where the data lives" needs one of:
+
+1. an R2 lifecycle rule, so photo objects disappear N days after upload;
+2. an acknowledgement-based purge - each device stores its pull cursor, and a
+   scheduled job removes a row once every device in that tenant has pulled past
+   it;
+3. a plain retention window - rows older than N days are purged, tombstones
+   included.
+
+None of the three is built yet.
 
 ## Run it locally
 
