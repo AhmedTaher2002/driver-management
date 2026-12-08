@@ -45,6 +45,25 @@ npx wrangler d1 migrations apply fleet-db --remote
 A new database has no accounts, so there is nobody to sign in as. Setup runs
 exactly once:
 
+The owner creates his own account, by hand, on his own phone:
+
+```
+https://<worker-host>/setup?token=<the SETUP_TOKEN secret>
+```
+
+That is a real page served by the Worker (Arabic, RTL, mobile-first): name, phone
+number, password, confirm password, with the errors shown next to each field. It
+creates the first super admin and then shows a success page. A missing or wrong
+token, or a deployment that is already set up, answers the same plain «الصفحة مش
+متاحة» page with no hints.
+
+`migrations/0005_setup_state.sql` adds the `setup_state` marker: the row is
+written on the first successful creation, and while it exists the page and
+`/api/setup` both refuse, even if the accounts table is emptied later. There is
+no delete path in the API; reopening setup takes a deliberate D1 wipe.
+
+The same thing from a script:
+
 ```bash
 # 1. a one-time secret, set on the Worker (never in the repository)
 npx wrangler secret put SETUP_TOKEN
@@ -56,7 +75,7 @@ curl -X POST https://<worker-host>/api/setup \
   -H 'x-setup-token: <the secret you just set>' \
   -d '{"name":"...","identifier":"...","password":"..."}'
 
-# 3. once it answers 201, remove the secret so the route is closed for good
+# 3. once it answers 201, remove the secret so both doors are closed for good
 npx wrangler secret delete SETUP_TOKEN
 ```
 

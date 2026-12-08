@@ -39,6 +39,7 @@ import {
   createVehicle,
   handleSetup,
 } from './setup.js';
+import { handleSetupPage } from './setup_page.js';
 import { pullChanges, pushEntries } from './sync.js';
 
 const CORS = {
@@ -108,6 +109,12 @@ async function route(env, request) {
   // empty. Needs the SETUP_TOKEN secret and an x-setup-token header.
   if (path === '/api/setup' && request.method === 'POST') {
     return handleSetup(env, request);
+  }
+
+  // The first-run page a person opens in a phone browser. Same token and the
+  // same one-time rule as /api/setup.
+  if (path === '/setup') {
+    return handleSetupPage(env, request);
   }
 
   if (path === '/api/auth/login' && request.method === 'POST') {

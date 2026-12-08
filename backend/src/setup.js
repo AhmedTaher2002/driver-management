@@ -21,9 +21,12 @@ import { ROLES } from './scope.js';
 /** Same rule as the app's first-run screen. */
 const MIN_PASSWORD = 6;
 
+/** The setup page asks for a longer one: it is typed by hand on a phone. */
+export const PAGE_MIN_PASSWORD = 8;
+
 const encoder = new TextEncoder();
 
-function sameSecret(given, expected) {
+export function sameSecret(given, expected) {
   const left = encoder.encode(given ?? '');
   const right = encoder.encode(expected ?? '');
   if (left.length !== right.length) return false;
@@ -34,7 +37,7 @@ function sameSecret(given, expected) {
   return difference === 0;
 }
 
-function iterations(env) {
+export function iterations(env) {
   return clampIterations(env?.PBKDF2_ITERATIONS);
 }
 
@@ -58,19 +61,67 @@ export async function handleSetup(env, request) {
   }
 
   const body = await readJson(request);
-  const name = optionalString(body?.name, 120);
-  const identifier = normalizeIdentifier(body?.identifier);
-  const password = typeof body?.password === 'string' ? body.password : '';
-  if (!name || !identifier) {
-    return fail(400, 'missing_fields', 'A name and an email or phone are required.');
+  const created = await createFirstSuperAdmin(env, {
+    name: body?.name,
+    identifier: body?.identifier,
+    password: body?.password,
+  });
+  if (created.error) {
+    return fail(created.error.status, created.error.code, created.error.message);
   }
-  if (password.length < MIN_PASSWORD) {
-    return fail(400, 'password_too_short', `The password must be at least ${MIN_PASSWORD} characters.`);
+  return json({ account: created.account }, 201);
+}
+
+/** True once the first super admin exists, now or ever. */
+export async function isSetupClosed(env) {
+  try {
+    const marked = await env.DB.prepare('SELECT 1 AS done FROM setup_state LIMIT 1').first();
+    if (marked) return true;
+  } catch {
+    // An older database without the marker table still has the accounts check.
+  }
+  const account = await env.DB.prepare('SELECT 1 AS present FROM accounts LIMIT 1').first();
+  return Boolean(account);
+}
+
+/**
+ * Creates the first super admin. Both doors use it - the JSON endpoint and the
+ * setup page - so there is one guarded insert and one set of rules.
+ * Returns `{ account }` or `{ error: { status, code, message, field } }`.
+ */
+export async function createFirstSuperAdmin(env, { name, identifier, password }, { minPassword = MIN_PASSWORD } = {}) {
+  const cleanName = optionalString(name, 120);
+  const cleanIdentifier = normalizeIdentifier(identifier);
+  const secret = typeof password === 'string' ? password : '';
+  if (!cleanName) {
+    return { error: { status: 400, code: 'missing_fields', message: 'A name is required.', field: 'name' } };
+  }
+  if (!cleanIdentifier) {
+    return { error: { status: 400, code: 'missing_fields', message: 'An email or phone is required.', field: 'identifier' } };
+  }
+  if (secret.length < minPassword) {
+    return {
+      error: {
+        status: 400,
+        code: 'password_too_short',
+        message: `The password must be at least ${minPassword} characters.`,
+        field: 'password',
+      },
+    };
+  }
+  if (await isSetupClosed(env)) {
+    return {
+      error: {
+        status: 409,
+        code: 'already_set_up',
+        message: 'This deployment already has an account. Setup cannot run a second time.',
+      },
+    };
   }
 
   const now = Date.now();
-  const record = await passwordRecord(password, iterations(env));
-  const isEmail = identifier.includes('@');
+  const record = await passwordRecord(secret, iterations(env));
+  const isEmail = cleanIdentifier.includes('@');
   const id = `acc_${crypto.randomUUID()}`;
 
   const result = await env.DB.prepare(
@@ -82,9 +133,9 @@ export async function handleSetup(env, request) {
   )
     .bind(
       id,
-      isEmail ? identifier : null,
-      isEmail ? null : identifier,
-      name,
+      isEmail ? cleanIdentifier : null,
+      isEmail ? null : cleanIdentifier,
+      cleanName,
       record.hash,
       record.salt,
       record.iterations,
@@ -93,12 +144,22 @@ export async function handleSetup(env, request) {
     .run();
 
   if ((result?.meta?.changes ?? 0) === 0) {
-    return fail(
-      409,
-      'already_set_up',
-      'This deployment already has an account. Setup cannot run a second time.',
-    );
+    return {
+      error: {
+        status: 409,
+        code: 'already_set_up',
+        message: 'This deployment already has an account. Setup cannot run a second time.',
+      },
+    };
   }
+
+  // The marker is written after the account: from here on setup is closed even
+  // if the accounts table is emptied later.
+  await env.DB.prepare(
+    'INSERT OR IGNORE INTO setup_state (id, completed_at) VALUES (?, ?)',
+  )
+    .bind('super_admin', now)
+    .run();
 
   await writeAudit(env, {
     id: `aud_${crypto.randomUUID()}`,
@@ -109,18 +170,15 @@ export async function handleSetup(env, request) {
     entityId: id,
   });
 
-  return json(
-    {
-      account: {
-        id,
-        name,
-        email: isEmail ? identifier : null,
-        phone: isEmail ? null : identifier,
-        role: ROLES.superAdmin,
-      },
+  return {
+    account: {
+      id,
+      name: cleanName,
+      email: isEmail ? cleanIdentifier : null,
+      phone: isEmail ? null : cleanIdentifier,
+      role: ROLES.superAdmin,
     },
-    201,
-  );
+  };
 }
 
 function superAdminOnly(account) {
