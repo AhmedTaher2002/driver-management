@@ -88,19 +88,38 @@ export async function verifyPassword(password, account) {
   return sameString(hash, account.password_hash);
 }
 
-/** Email is compared lower-cased, a phone number by its digits only. */
+/** A username: lower-cased, 3 to 40 of letters, digits, dot and underscore. */
+export const USERNAME_PATTERN = /^[a-z0-9._]{3,40}$/;
+
+export function normalizeUsername(value) {
+  return typeof value === 'string' ? value.trim().toLowerCase() : '';
+}
+
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/**
+ * One string that may be a username, an email or a phone number, reduced to the
+ * form the database stores: an email or username lower-cased, a phone by its
+ * digits. Anything with six or more digits and no "@" is treated as a phone, so
+ * the numbers people already registered keep working.
+ */
 export function normalizeIdentifier(value) {
   if (typeof value !== 'string') return '';
   const trimmed = value.trim();
+  if (!trimmed) return '';
   if (trimmed.includes('@')) return trimmed.toLowerCase();
-  return trimmed.replace(/[^\d+]/g, '');
+  const digits = trimmed.replace(/[^\d+]/g, '');
+  if (digits.replace(/\D/g, '').length >= 6) return digits;
+  return trimmed.toLowerCase();
 }
 
+/** The account behind any of the three identifiers, or null. */
 export async function findAccountByIdentifier(env, identifier) {
   const id = normalizeIdentifier(identifier);
   if (!id) return null;
   return env.DB.prepare(
-    'SELECT * FROM accounts WHERE active = 1 AND (email = ?1 OR phone = ?1)',
+    `SELECT * FROM accounts
+      WHERE active = 1 AND (username = ?1 OR email = ?1 OR phone = ?1)`,
   )
     .bind(id)
     .first();
@@ -166,6 +185,7 @@ export function publicAccount(account) {
   return {
     id: account.id,
     name: account.name,
+    username: account.username ?? null,
     email: account.email,
     phone: account.phone,
     role: account.role,

@@ -7,8 +7,8 @@ export function json(body, status = 200, headers = {}) {
   });
 }
 
-export function fail(status, code, message) {
-  return json({ error: { code, message } }, status);
+export function fail(status, code, message, extra = null) {
+  return json({ error: { code, message, ...(extra ?? {}) } }, status);
 }
 
 export async function readJson(request) {

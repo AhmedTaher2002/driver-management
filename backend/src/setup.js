@@ -13,7 +13,14 @@
  * demo data and no default password anywhere in this file.
  */
 
-import { clampIterations, normalizeIdentifier, passwordRecord } from './auth.js';
+import {
+  EMAIL_PATTERN,
+  USERNAME_PATTERN,
+  clampIterations,
+  normalizeIdentifier,
+  normalizeUsername,
+  passwordRecord,
+} from './auth.js';
 import { fail, json, optionalString, readJson } from './http.js';
 import { writeAudit } from './repos.js';
 import { ROLES } from './scope.js';
@@ -63,11 +70,19 @@ export async function handleSetup(env, request) {
   const body = await readJson(request);
   const created = await createFirstSuperAdmin(env, {
     name: body?.name,
+    username: body?.username,
+    email: body?.email,
+    phone: body?.phone,
     identifier: body?.identifier,
     password: body?.password,
   });
   if (created.error) {
-    return fail(created.error.status, created.error.code, created.error.message);
+    return fail(
+      created.error.status,
+      created.error.code,
+      created.error.message,
+      created.error.field ? { field: created.error.field } : null,
+    );
   }
   return json({ account: created.account }, 201);
 }
@@ -89,15 +104,44 @@ export async function isSetupClosed(env) {
  * setup page - so there is one guarded insert and one set of rules.
  * Returns `{ account }` or `{ error: { status, code, message, field } }`.
  */
-export async function createFirstSuperAdmin(env, { name, identifier, password }, { minPassword = MIN_PASSWORD } = {}) {
+export async function createFirstSuperAdmin(
+  env,
+  { name, username, email, phone, identifier, password },
+  { minPassword = MIN_PASSWORD } = {},
+) {
   const cleanName = optionalString(name, 120);
-  const cleanIdentifier = normalizeIdentifier(identifier);
+  const cleanUsername = normalizeUsername(username);
+  // The email is the second identifier, and it is required for the first super
+  // admin so there is always one way in that is not a phone number.
+  const cleanEmail = (optionalString(email, 160) ?? optionalString(
+    typeof identifier === 'string' && identifier.includes('@') ? identifier : null,
+    160,
+  ) ?? '').toLowerCase();
+  const rawPhone = optionalString(phone, 40);
+  const cleanPhone = rawPhone ? normalizeIdentifier(rawPhone) : null;
   const secret = typeof password === 'string' ? password : '';
+
   if (!cleanName) {
     return { error: { status: 400, code: 'missing_fields', message: 'A name is required.', field: 'name' } };
   }
-  if (!cleanIdentifier) {
-    return { error: { status: 400, code: 'missing_fields', message: 'An email or phone is required.', field: 'identifier' } };
+  if (!cleanUsername) {
+    return { error: { status: 400, code: 'missing_fields', message: 'A username is required.', field: 'username' } };
+  }
+  if (!USERNAME_PATTERN.test(cleanUsername)) {
+    return {
+      error: {
+        status: 400,
+        code: 'bad_username',
+        message: 'The username must be 3 to 40 characters: letters, digits, dot or underscore.',
+        field: 'username',
+      },
+    };
+  }
+  if (!cleanEmail) {
+    return { error: { status: 400, code: 'missing_fields', message: 'An email is required.', field: 'email' } };
+  }
+  if (!EMAIL_PATTERN.test(cleanEmail)) {
+    return { error: { status: 400, code: 'bad_email', message: 'That email does not look right.', field: 'email' } };
   }
   if (secret.length < minPassword) {
     return {
@@ -119,38 +163,87 @@ export async function createFirstSuperAdmin(env, { name, identifier, password },
     };
   }
 
-  const now = Date.now();
-  const record = await passwordRecord(secret, iterations(env));
-  const isEmail = cleanIdentifier.includes('@');
-  const id = `acc_${crypto.randomUUID()}`;
-
-  const result = await env.DB.prepare(
-    `INSERT INTO accounts (id, email, phone, name, role, owner_id, driver_id,
-                           password_hash, password_salt, password_iterations,
-                           active, created_at, updated_at)
-     SELECT ?1, ?2, ?3, ?4, 'super_admin', NULL, NULL, ?5, ?6, ?7, 1, ?8, ?8
-      WHERE NOT EXISTS (SELECT 1 FROM accounts)`,
-  )
-    .bind(
-      id,
-      isEmail ? cleanIdentifier : null,
-      isEmail ? null : cleanIdentifier,
-      cleanName,
-      record.hash,
-      record.salt,
-      record.iterations,
-      now,
-    )
-    .run();
-
-  if ((result?.meta?.changes ?? 0) === 0) {
+  const takenUsername = await env.DB.prepare('SELECT 1 AS taken FROM accounts WHERE username = ?1')
+    .bind(cleanUsername)
+    .first();
+  if (takenUsername) {
     return {
       error: {
         status: 409,
-        code: 'already_set_up',
-        message: 'This deployment already has an account. Setup cannot run a second time.',
+        code: 'duplicate_username',
+        message: 'That username is already taken.',
+        field: 'username',
       },
     };
+  }
+  const takenEmail = await env.DB.prepare('SELECT 1 AS taken FROM accounts WHERE email = ?1')
+    .bind(cleanEmail)
+    .first();
+  if (takenEmail) {
+    return {
+      error: {
+        status: 409,
+        code: 'duplicate_email',
+        message: 'That email already has an account.',
+        field: 'email',
+      },
+    };
+  }
+
+  const now = Date.now();
+  const record = await passwordRecord(secret, iterations(env));
+  const id = `acc_${crypto.randomUUID()}`;
+
+  try {
+    const result = await env.DB.prepare(
+      `INSERT INTO accounts (id, username, email, phone, name, role, owner_id, driver_id,
+                             password_hash, password_salt, password_iterations,
+                             active, created_at, updated_at)
+       SELECT ?1, ?2, ?3, ?4, ?5, 'super_admin', NULL, NULL, ?6, ?7, ?8, 1, ?9, ?9
+        WHERE NOT EXISTS (SELECT 1 FROM accounts)`,
+    )
+      .bind(
+        id,
+        cleanUsername,
+        cleanEmail,
+        cleanPhone,
+        cleanName,
+        record.hash,
+        record.salt,
+        record.iterations,
+        now,
+      )
+      .run();
+
+    if ((result?.meta?.changes ?? 0) === 0) {
+      return {
+        error: {
+          status: 409,
+          code: 'already_set_up',
+          message: 'This deployment already has an account. Setup cannot run a second time.',
+        },
+      };
+    }
+  } catch (error) {
+    // A racing request took the username or the email between the check and the
+    // insert: the unique index is the real guard, so answer with its reason.
+    const text = String(error?.message ?? '');
+    if (/UNIQUE constraint failed: accounts.username/i.test(text)) {
+      return {
+        error: { status: 409, code: 'duplicate_username', message: 'That username is already taken.', field: 'username' },
+      };
+    }
+    if (/UNIQUE constraint failed: accounts.email/i.test(text)) {
+      return {
+        error: { status: 409, code: 'duplicate_email', message: 'That email already has an account.', field: 'email' },
+      };
+    }
+    if (/UNIQUE constraint failed: accounts.phone/i.test(text)) {
+      return {
+        error: { status: 409, code: 'duplicate_phone', message: 'That phone already has an account.', field: 'phone' },
+      };
+    }
+    throw error;
   }
 
   // The marker is written after the account: from here on setup is closed even
@@ -174,8 +267,9 @@ export async function createFirstSuperAdmin(env, { name, identifier, password },
     account: {
       id,
       name: cleanName,
-      email: isEmail ? cleanIdentifier : null,
-      phone: isEmail ? null : cleanIdentifier,
+      username: cleanUsername,
+      email: cleanEmail,
+      phone: cleanPhone,
       role: ROLES.superAdmin,
     },
   };
@@ -343,6 +437,7 @@ export async function createAccount(env, account, request) {
   const driverId = optionalString(body?.driverId, 60);
   const name = optionalString(body?.name, 120);
   const identifier = normalizeIdentifier(body?.identifier);
+  const username = normalizeUsername(body?.username);
   const password = typeof body?.password === 'string' ? body.password : '';
 
   if (role !== ROLES.ownerAdmin && role !== ROLES.driver) {
@@ -353,6 +448,9 @@ export async function createAccount(env, account, request) {
   }
   if (password.length < MIN_PASSWORD) {
     return fail(400, 'password_too_short', `The password must be at least ${MIN_PASSWORD} characters.`);
+  }
+  if (username && !USERNAME_PATTERN.test(username)) {
+    return fail(400, 'bad_username', 'The username must be 3 to 40 characters: letters, digits, dot or underscore.');
   }
   if (role === ROLES.driver && !driverId) {
     return fail(400, 'missing_fields', 'A driver account needs its driverId.');
@@ -375,13 +473,14 @@ export async function createAccount(env, account, request) {
   const record = await passwordRecord(password, iterations(env));
   try {
     await env.DB.prepare(
-      `INSERT INTO accounts (id, email, phone, name, role, owner_id, driver_id,
+      `INSERT INTO accounts (id, username, email, phone, name, role, owner_id, driver_id,
                              password_hash, password_salt, password_iterations,
                              active, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
     )
       .bind(
         id,
+        username || null,
         isEmail ? identifier : null,
         isEmail ? null : identifier,
         name,
@@ -396,6 +495,16 @@ export async function createAccount(env, account, request) {
       )
       .run();
   } catch (error) {
+    const text = String(error?.message ?? '');
+    if (/UNIQUE constraint failed: accounts.username/i.test(text)) {
+      return fail(409, 'duplicate_username', 'That username is already taken.', { field: 'username' });
+    }
+    if (/UNIQUE constraint failed: accounts.email/i.test(text)) {
+      return fail(409, 'duplicate_email', 'That email already has an account.', { field: 'email' });
+    }
+    if (/UNIQUE constraint failed: accounts.phone/i.test(text)) {
+      return fail(409, 'duplicate_phone', 'That phone already has an account.', { field: 'phone' });
+    }
     if (isUniqueViolation(error)) {
       return fail(409, 'duplicate_identifier', 'That email or phone already has an account.');
     }
@@ -416,6 +525,7 @@ export async function createAccount(env, account, request) {
       account: {
         id,
         name,
+        username: username || null,
         role,
         email: isEmail ? identifier : null,
         phone: isEmail ? null : identifier,

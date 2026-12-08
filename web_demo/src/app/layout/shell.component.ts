@@ -6,6 +6,7 @@ import { filter, map } from 'rxjs';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSidenavModule } from '@angular/material/sidenav';
+import { ServerService } from '../data/server.service';
 import { StoreService } from '../data/store.service';
 import { PAGES, navFor, pageLabel } from '../data/pages';
 
@@ -59,6 +60,12 @@ interface NavItem {
               <i class="fa-solid" [class.fa-user-shield]="store.role() === 'super'" [class.fa-building]="store.role() === 'owner'" [class.fa-id-card]="store.role() === 'driver'"></i>
               {{ store.scopeLabel() }}
             </span>
+            @if (server.account(); as account) {
+              <span class="role-chip" style="margin-top:8px" dir="ltr">
+                <i class="fa-solid fa-at"></i>
+                {{ account.username ?? account.email ?? account.phone }}
+              </span>
+            }
           </div>
         </div>
       </mat-sidenav>
@@ -253,6 +260,7 @@ interface NavItem {
 })
 export class ShellComponent {
   readonly store = inject(StoreService);
+  readonly server = inject(ServerService);
   private readonly router = inject(Router);
   private readonly breakpoint = inject(BreakpointObserver);
 
@@ -303,6 +311,7 @@ export class ShellComponent {
   });
 
   logout(): void {
+    this.server.signOut();
     this.store.logout();
     void this.router.navigate(['/login']);
   }

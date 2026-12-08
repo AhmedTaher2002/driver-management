@@ -2,6 +2,36 @@ import { Injectable, signal } from '@angular/core';
 
 const STORAGE_KEY = 'fleet-api-base';
 const TOKEN_KEY = 'fleet-api-token';
+const ACCOUNT_KEY = 'fleet-api-account';
+
+/** الحساب اللي دخل من السيرفر — بنعرض منه الاسم واسم المستخدم. */
+export interface ServerAccount {
+  id: string;
+  name: string;
+  role: string;
+  username: string | null;
+  email: string | null;
+  phone: string | null;
+}
+
+function readAccount(): ServerAccount | null {
+  try {
+    const raw = localStorage.getItem(ACCOUNT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<ServerAccount>;
+    if (!parsed || typeof parsed.id !== 'string') return null;
+    return {
+      id: parsed.id,
+      name: typeof parsed.name === 'string' ? parsed.name : '',
+      role: typeof parsed.role === 'string' ? parsed.role : '',
+      username: typeof parsed.username === 'string' ? parsed.username : null,
+      email: typeof parsed.email === 'string' ? parsed.email : null,
+      phone: typeof parsed.phone === 'string' ? parsed.phone : null,
+    };
+  } catch {
+    return null;
+  }
+}
 
 export type ServerStatus = 'unknown' | 'checking' | 'online' | 'offline';
 
@@ -14,6 +44,8 @@ export type ServerStatus = 'unknown' | 'checking' | 'online' | 'offline';
 export class ServerService {
   readonly apiBase = signal<string>(this.storedBase());
   readonly status = signal<ServerStatus>('unknown');
+  /** الحساب اللي داخل من السيرفر: الاسم والدور واسم المستخدم. */
+  readonly account = signal<ServerAccount | null>(readAccount());
 
   /**
    * نتيجة قراءة config.json: `loaded` فيها عنوان سيرفر، `none` مفيش عنوان
@@ -109,7 +141,7 @@ export class ServerService {
     const base = this.apiBase();
     if (!base) return { ok: false, message: 'مفيش سيرفر متسجل.' };
     const candidates = loginIdentifiers(identifier);
-    if (candidates.length === 0) return { ok: false, message: 'اكتب الإيميل أو رقم الموبايل.' };
+    if (candidates.length === 0) return { ok: false, message: 'اكتب اسم المستخدم أو الإيميل أو رقم الموبايل.' };
 
     let message = 'الرقم أو كلمة المرور غلط.';
     for (const candidate of candidates) {
@@ -124,10 +156,13 @@ export class ServerService {
         return { ok: false, message: 'مش قادرين نوصل للسيرفر.' };
       }
       if (response.status === 200) {
-        const body = (await response.json().catch(() => null)) as { token?: unknown } | null;
+        const body = (await response.json().catch(() => null)) as
+          | { token?: unknown; account?: Partial<ServerAccount> }
+          | null;
         const token = typeof body?.token === 'string' ? body.token : '';
         if (!token) return { ok: false, message: 'السيرفر مردّش جلسة.' };
         this.setToken(token);
+        this.setAccount(body?.account ?? null);
         return { ok: true };
       }
       if (response.status === 400) {
@@ -143,6 +178,34 @@ export class ServerService {
 
   signOut(): void {
     this.setToken('');
+    this.setAccount(null);
+  }
+
+  /** بنحفظ الحساب عشان الريفريش ما يضيّعش اسم اللي داخل. */
+  private setAccount(account: Partial<ServerAccount> | null): void {
+    if (!account || typeof account.id !== 'string') {
+      this.account.set(null);
+      try {
+        localStorage.removeItem(ACCOUNT_KEY);
+      } catch {
+        // تخزين مقفول: الشاشة بتفضل شغالة، الاسم بس مش هيفضل بعد الريفريش.
+      }
+      return;
+    }
+    const clean: ServerAccount = {
+      id: account.id,
+      name: typeof account.name === 'string' ? account.name : '',
+      role: typeof account.role === 'string' ? account.role : '',
+      username: typeof account.username === 'string' ? account.username : null,
+      email: typeof account.email === 'string' ? account.email : null,
+      phone: typeof account.phone === 'string' ? account.phone : null,
+    };
+    this.account.set(clean);
+    try {
+      localStorage.setItem(ACCOUNT_KEY, JSON.stringify(clean));
+    } catch {
+      // نفس السبب: الاسم مش هيفضل بعد الريفريش.
+    }
   }
 
   private setToken(value: string): void {

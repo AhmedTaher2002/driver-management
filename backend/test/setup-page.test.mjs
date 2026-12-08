@@ -44,7 +44,8 @@ async function postForm(fields) {
 
 const GOOD = {
   name: 'أحمد طاهر',
-  identifier: '01143788004',
+  username: 'ahmed.taher',
+  email: 'ahmed@fleet.test',
   password: 'fleet-pass-9',
   confirm: 'fleet-pass-9',
 };
@@ -64,9 +65,14 @@ describe('the setup page', () => {
     const page = await get(`/setup?token=${TOKEN}`);
     assert.equal(page.status, 200);
     assert.match(page.body, /dir="rtl"/);
-    for (const name of ['name', 'identifier', 'password', 'confirm']) {
+    for (const name of ['name', 'username', 'email', 'password', 'confirm']) {
       assert.match(page.body, new RegExp(`name="${name}"`), `missing field ${name}`);
     }
+    // The order he asked for: name, username, email, password, confirm.
+    const order = ['name="name"', 'name="username"', 'name="email"', 'name="password"', 'name="confirm"']
+      .map((needle) => page.body.indexOf(needle));
+    assert.deepEqual(order, [...order].sort((a, b) => a - b), 'fields are out of order');
+    assert.doesNotMatch(page.body, /name="identifier"/);
   });
 
   it('answers one plain page for a missing, empty or wrong token', async () => {
@@ -106,6 +112,22 @@ describe('the setup page', () => {
     assert.equal(noName.status, 400);
     assert.match(noName.body, /اكتب الاسم/);
 
+    const badEmail = await postForm({ ...GOOD, token: TOKEN, email: 'not-an-email' });
+    assert.equal(badEmail.status, 400);
+    assert.match(badEmail.body, /الإيميل مش مظبوط/);
+
+    const noEmail = await postForm({ ...GOOD, token: TOKEN, email: '' });
+    assert.equal(noEmail.status, 400);
+    assert.match(noEmail.body, /اكتب الإيميل/);
+
+    const badUsername = await postForm({ ...GOOD, token: TOKEN, username: 'ab' });
+    assert.equal(badUsername.status, 400);
+    assert.match(badUsername.body, /اسم المستخدم من 3 لـ 40 حرف/);
+
+    const noUsername = await postForm({ ...GOOD, token: TOKEN, username: '' });
+    assert.equal(noUsername.status, 400);
+    assert.match(noUsername.body, /اكتب اسم المستخدم/);
+
     const accounts = await env.DB.prepare('SELECT count(*) AS n FROM accounts').first();
     assert.equal(accounts.n, 0);
   });
@@ -124,16 +146,18 @@ describe('the setup page', () => {
     assert.match(created.body, /صفحة الدخول/);
 
     const account = await env.DB.prepare(
-      'SELECT role, phone, name FROM accounts',
+      'SELECT role, username, email, phone, name FROM accounts',
     ).first();
     assert.equal(account.role, 'super_admin');
-    assert.equal(account.phone, '01143788004');
+    assert.equal(account.username, GOOD.username);
+    assert.equal(account.email, GOOD.email);
+    assert.equal(account.phone, null);
 
     const login = await worker.fetch(
       new Request('https://api.test/api/auth/login', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ identifier: '01143788004', password: GOOD.password }),
+        body: JSON.stringify({ identifier: GOOD.username, password: GOOD.password }),
       }),
       env,
     );
@@ -148,7 +172,7 @@ describe('the setup page', () => {
       new Request('https://api.test/api/setup', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-setup-token': TOKEN },
-        body: JSON.stringify({ name: 'x', identifier: 'x@y.test', password: 'abcdefgh' }),
+        body: JSON.stringify({ name: 'x', username: 'xxxxx', email: 'x@y.test', password: 'abcdefgh' }),
       }),
       env,
     );

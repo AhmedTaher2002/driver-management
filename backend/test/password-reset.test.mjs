@@ -63,7 +63,13 @@ async function createSuperAdmin() {
   const created = await fetchPage('/api/setup', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-setup-token': SETUP_TOKEN },
-    body: JSON.stringify({ name: 'Super Admin', identifier: PHONE, password: OLD_PASSWORD }),
+    body: JSON.stringify({
+      name: 'Super Admin',
+      username: 'super.admin',
+      email: 'admin@fleet.test',
+      phone: PHONE,
+      password: OLD_PASSWORD,
+    }),
   });
   assert.equal(created.status, 201, created.body);
   return JSON.parse(created.body).account.id;

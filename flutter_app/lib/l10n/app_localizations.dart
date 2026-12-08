@@ -516,7 +516,7 @@ class AppLocalizations {
     'serverToken': 'كود الدخول',
     'serverSave': 'احفظ وزامن',
     'serverLoginTitle': 'الدخول للسيرفر',
-    'serverIdentifier': 'الإيميل أو الموبايل',
+    'serverIdentifier': 'اسم المستخدم أو الإيميل',
     'serverPassword': 'الباسورد',
     'serverLogin': 'ادخل واحفظ كود الدخول',
     'serverLoginOk': 'تم الدخول وحفظ الكود.',
@@ -530,7 +530,7 @@ class AppLocalizations {
     'setupSubtitle':
         'أنشئ حساب السوبر أدمن. ده الحساب الوحيد اللي بيضيف أصحاب العربيات.',
     'superAdminName': 'الاسم بالكامل',
-    'superAdminIdentifier': 'الإيميل أو الموبايل',
+    'superAdminIdentifier': 'اسم المستخدم أو الإيميل',
     'superAdminPassword': 'كلمة المرور',
     'superAdminPasswordConfirm': 'تأكيد كلمة المرور',
     'createSuperAdmin': 'إنشاء السوبر أدمن',

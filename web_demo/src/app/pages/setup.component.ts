@@ -22,7 +22,7 @@ import { StoreService } from '../data/store.service';
 
         <div class="fields">
           <mat-form-field appearance="outline"><mat-label>الاسم بالكامل</mat-label><input matInput [(ngModel)]="name" /></mat-form-field>
-          <mat-form-field appearance="outline"><mat-label>الإيميل أو الموبايل</mat-label><input matInput [(ngModel)]="identifier" /></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>اسم المستخدم أو الإيميل</mat-label><input matInput [(ngModel)]="identifier" /></mat-form-field>
           <mat-form-field appearance="outline"><mat-label>كلمة المرور</mat-label><input matInput type="password" [(ngModel)]="password" /></mat-form-field>
           <mat-form-field appearance="outline"><mat-label>تأكيد كلمة المرور</mat-label><input matInput type="password" [(ngModel)]="confirm" /></mat-form-field>
           @if (error()) {
@@ -65,7 +65,7 @@ export class SetupComponent {
 
   create(): void {
     if (!this.name.trim() || !this.identifier.trim()) {
-      this.error.set('الاسم والإيميل أو الموبايل مطلوبين');
+      this.error.set('الاسم واسم المستخدم والإيميل مطلوبين');
       return;
     }
     if (this.password.length < 6) {

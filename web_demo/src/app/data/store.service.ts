@@ -137,10 +137,17 @@ export class StoreService {
     localStorage.setItem('fleet-signedin', '1');
   }
 
+  /** دور السيرفر (super_admin/owner_admin/driver) بالاسم اللي الواجهة بتفهمه. */
+  roleFromServer(role: string): UserRole {
+    if (role === 'owner_admin') return 'owner';
+    if (role === 'driver') return 'driver';
+    return 'super';
+  }
+
   /** الدخول بقى من صفحة واحدة: النظام بيعرف الدور من الحساب نفسه. */
   login(identifier: string, password: string): { ok: boolean; message?: string } {
     const id = normalize(identifier);
-    if (!id) return { ok: false, message: 'اكتب الإيميل أو الموبايل' };
+    if (!id) return { ok: false, message: 'اكتب اسم المستخدم أو الإيميل' };
     if (password !== DEMO_PASSWORD) return { ok: false, message: 'كلمة المرور غلط' };
 
     const superAdmin = this.superAdmin();

@@ -14,6 +14,11 @@
  */
 
 import {
+  EMAIL_PATTERN,
+  USERNAME_PATTERN,
+  normalizeUsername,
+} from './auth.js';
+import {
   PAGE_MIN_PASSWORD,
   createFirstSuperAdmin,
   isSetupClosed,
@@ -112,11 +117,12 @@ export function unavailablePage() {
 }
 
 function formPage(token, { values = {}, errors = {} } = {}, status = 200) {
-  const field = (name, label, { type = 'text', ltr = false, autocomplete = '' } = {}) => `
+  const field = (name, label, { type = 'text', ltr = false, autocomplete = '', placeholder = '' } = {}) => `
     <label>${label}
       <input name="${name}" type="${type}" value="${escapeHtml(values[name] ?? '')}"
-             ${type === 'password' ? '' : `autocomplete="${autocomplete}"`}
-             ${ltr ? 'dir="ltr" inputmode="tel"' : ''} required>
+             ${autocomplete ? `autocomplete="${autocomplete}"` : ''}
+             ${placeholder ? `placeholder="${escapeHtml(placeholder)}"` : ''}
+             ${ltr ? 'dir="ltr"' : ''} required>
       ${errors[name] ? `<span class="err">${escapeHtml(errors[name])}</span>` : ''}
     </label>`;
 
@@ -130,12 +136,13 @@ function formPage(token, { values = {}, errors = {} } = {}, status = 200) {
   <form method="post" action="/setup">
     <input type="hidden" name="token" value="${escapeHtml(token)}">
     ${field('name', 'الاسم', { autocomplete: 'name' })}
-    ${field('identifier', 'رقم الموبايل', { ltr: true, autocomplete: 'tel' })}
-    ${field('password', 'الباسورد', { type: 'password' })}
-    ${field('confirm', 'تأكيد الباسورد', { type: 'password' })}
+    ${field('username', 'اسم المستخدم', { ltr: true, autocomplete: 'username', placeholder: 'ahmed.taher' })}
+    ${field('email', 'الإيميل', { type: 'email', ltr: true, autocomplete: 'email', placeholder: 'name@company.eg' })}
+    ${field('password', 'الباسورد', { type: 'password', autocomplete: 'new-password' })}
+    ${field('confirm', 'تأكيد الباسورد', { type: 'password', autocomplete: 'new-password' })}
     <button type="submit">إنشاء الحساب</button>
   </form>
-  <p class="foot">الباسورد ${PAGE_MIN_PASSWORD} حروف على الأقل. متشاركش اللينك ده مع حد.</p>
+  <p class="foot">الباسورد ${PAGE_MIN_PASSWORD} حروف على الأقل. بتدخل باسم المستخدم أو الإيميل. متشاركش اللينك ده مع حد.</p>
 </main>`,
     ),
     status,
@@ -151,7 +158,7 @@ export function loginUrl(env) {
 }
 
 function successPage(account, login) {
-  const who = account.phone ?? account.email ?? '';
+  const who = account.username ?? account.email ?? '';
   // The account exists at this point, so the page has one job left: put him on
   // the login form. It says what happened, then goes there by itself, and the
   // button does the same thing for a browser that ignores the refresh.
@@ -161,7 +168,7 @@ function successPage(account, login) {
       `<main class="card">
   <div class="ok">✅</div>
   <h1>تم إنشاء حساب السوبر أدمن</h1>
-  <p class="sub">الحساب جاهز. بنوديك على صفحة الدخول دلوقتي، وسجّل بنفس الرقم والباسورد اللي كتبتهم.</p>
+  <p class="sub">الحساب جاهز. بنوديك على صفحة الدخول دلوقتي، وسجّل باسم المستخدم أو الإيميل والباسورد اللي كتبتهم.</p>
   <label>تسجيل الدخول
     <input value="${escapeHtml(who)}" dir="ltr" readonly>
   </label>
@@ -200,17 +207,25 @@ export async function handleSetupPage(env, request) {
 
   const values = {
     name: String(form?.get('name') ?? '').trim(),
-    identifier: String(form?.get('identifier') ?? '').trim(),
+    username: String(form?.get('username') ?? '').trim(),
+    email: String(form?.get('email') ?? '').trim(),
   };
   const password = String(form?.get('password') ?? '');
   const confirm = String(form?.get('confirm') ?? '');
+  const username = normalizeUsername(values.username);
+  const email = values.email.toLowerCase();
 
   const errors = {};
   if (!values.name) errors.name = 'اكتب الاسم.';
-  if (!values.identifier) {
-    errors.identifier = 'اكتب رقم الموبايل.';
-  } else if (!/^[+0-9][0-9\s-]{5,}$/.test(values.identifier) && !values.identifier.includes('@')) {
-    errors.identifier = 'رقم الموبايل مش مظبوط.';
+  if (!username) {
+    errors.username = 'اكتب اسم المستخدم.';
+  } else if (!USERNAME_PATTERN.test(username)) {
+    errors.username = 'اسم المستخدم من 3 لـ 40 حرف: حروف وأرقام ونقطة أو _ بس.';
+  }
+  if (!email) {
+    errors.email = 'اكتب الإيميل.';
+  } else if (!EMAIL_PATTERN.test(email)) {
+    errors.email = 'الإيميل مش مظبوط.';
   }
   if (password.length < PAGE_MIN_PASSWORD) {
     errors.password = `الباسورد ${PAGE_MIN_PASSWORD} حروف على الأقل.`;
@@ -223,21 +238,23 @@ export async function handleSetupPage(env, request) {
 
   const created = await createFirstSuperAdmin(
     env,
-    { name: values.name, identifier: values.identifier, password },
+    { name: values.name, username, email, password },
     { minPassword: PAGE_MIN_PASSWORD },
   );
   if (created.error) {
     // A race that lost to another request, or a closed deployment: the page is
     // simply not available any more, with nothing to explain.
     if (created.error.code === 'already_set_up') return unavailablePage();
+    const message = {
+      duplicate_username: 'اسم المستخدم ده متاخد، جرّب اسم تاني.',
+      duplicate_email: 'الإيميل ده عليه حساب بالفعل.',
+      duplicate_phone: 'رقم الموبايل ده عليه حساب بالفعل.',
+      bad_username: 'اسم المستخدم من 3 لـ 40 حرف: حروف وأرقام ونقطة أو _ بس.',
+      bad_email: 'الإيميل مش مظبوط.',
+    }[created.error.code] ?? 'مش عارفين نحفظ البيانات. جرّب تاني.';
     return formPage(
       posted,
-      {
-        values,
-        errors: {
-          [created.error.field ?? 'name']: 'مش عارفين نحفظ البيانات. جرّب تاني.',
-        },
-      },
+      { values, errors: { [created.error.field ?? 'name']: message } },
       400,
     );
   }

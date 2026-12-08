@@ -17,7 +17,12 @@ import { applyMigrations } from './helpers/migrate.mjs';
  */
 
 const SETUP_TOKEN = 'setup-secret-123';
-const ADMIN = { name: 'أحمد طاهر', identifier: 'owner@fleet.test', password: 'fleet-pass-1' };
+const ADMIN = {
+  name: 'أحمد طاهر',
+  username: 'ahmed.taher',
+  email: 'owner@fleet.test',
+  password: 'fleet-pass-1',
+};
 
 let env;
 
@@ -91,21 +96,22 @@ describe('first-run setup', () => {
     assert.equal(created.status, 201);
     assert.equal(created.body.account.role, 'super_admin');
 
-    const session = await login(ADMIN.identifier, ADMIN.password);
+    const session = await login(ADMIN.email, ADMIN.password);
     assert.equal(session.account.role, 'super_admin');
 
     const me = await api('/api/auth/me', {
       headers: { authorization: `Bearer ${session.token}` },
     });
     assert.equal(me.status, 200);
-    assert.equal(me.body.account.email, ADMIN.identifier);
+    assert.equal(me.body.account.email, ADMIN.email);
   });
 
   it('cannot run a second time, even with the right token', async () => {
     assert.equal((await setup()).status, 201);
     const second = await setup({
       name: 'شخص تاني',
-      identifier: 'other@fleet.test',
+      username: 'other.person',
+      email: 'other@fleet.test',
       password: 'another-pass-1',
     });
     assert.equal(second.status, 409);
@@ -121,6 +127,145 @@ describe('first-run setup', () => {
     assert.equal(response.status, 400);
     assert.equal(response.body.error.code, 'password_too_short');
   });
+
+  it('refuses a username that is badly shaped', async () => {
+    for (const username of ['ab', 'ahmed taher', 'أحمد', 'ahmed@taher']) {
+      const response = await setup({ ...ADMIN, username });
+      assert.equal(response.status, 400, username);
+      assert.equal(response.body.error.code, 'bad_username', username);
+      assert.equal(response.body.error.field, 'username', username);
+    }
+  });
+
+  it('refuses an email that is not an email', async () => {
+    const response = await setup({ ...ADMIN, email: 'not-an-email' });
+    assert.equal(response.status, 400);
+    assert.equal(response.body.error.code, 'bad_email');
+    assert.equal(response.body.error.field, 'email');
+    const accounts = await env.DB.prepare('SELECT count(*) AS n FROM accounts').first();
+    assert.equal(Number(accounts.n), 0);
+  });
+
+  it('refuses a username or an email that is already taken', async () => {
+    await setup({ ...ADMIN, phone: '01143788004' });
+    const admin = await login(ADMIN.username, ADMIN.password);
+    const owner = await api(
+      '/api/owners',
+      authed(admin.token, 'POST', { company: 'شركة النيل', name: 'أحمد صابر', phone: '01001112233' }),
+    );
+    assert.equal(owner.status, 201, JSON.stringify(owner.body));
+    const ownerId = owner.body.owner.id;
+
+    const first = await api(
+      '/api/accounts',
+      authed(admin.token, 'POST', {
+        role: 'owner_admin',
+        ownerId,
+        name: 'أحمد صابر',
+        identifier: 'saber@nile.test',
+        username: 'saber.nile',
+        password: 'owner-pass-1',
+      }),
+    );
+    assert.equal(first.status, 201, JSON.stringify(first.body));
+
+    const sameUsername = await api(
+      '/api/accounts',
+      authed(admin.token, 'POST', {
+        role: 'owner_admin',
+        ownerId,
+        name: 'حساب تاني',
+        identifier: 'second@nile.test',
+        username: 'saber.nile',
+        password: 'owner-pass-2',
+      }),
+    );
+    assert.equal(sameUsername.status, 409, JSON.stringify(sameUsername.body));
+    assert.equal(sameUsername.body.error.code, 'duplicate_username');
+
+    const sameEmail = await api(
+      '/api/accounts',
+      authed(admin.token, 'POST', {
+        role: 'owner_admin',
+        ownerId,
+        name: 'حساب تالت',
+        identifier: 'saber@nile.test',
+        username: 'third.name',
+        password: 'owner-pass-3',
+      }),
+    );
+    assert.equal(sameEmail.status, 409, JSON.stringify(sameEmail.body));
+    assert.equal(sameEmail.body.error.code, 'duplicate_email');
+
+    const adminUsername = await api(
+      '/api/accounts',
+      authed(admin.token, 'POST', {
+        role: 'owner_admin',
+        ownerId,
+        name: 'حساب رابع',
+        identifier: 'fourth@nile.test',
+        username: ADMIN.username,
+        password: 'owner-pass-4',
+      }),
+    );
+    assert.equal(adminUsername.status, 409, JSON.stringify(adminUsername.body));
+    assert.equal(adminUsername.body.error.code, 'duplicate_username');
+
+    const accounts = await env.DB.prepare('SELECT count(*) AS n FROM accounts').first();
+    assert.equal(Number(accounts.n), 2, 'only the super admin and the first owner exist');
+  });
+
+  it('signs in with the username, the email or the phone, and nothing else', async () => {
+    const created = await setup({ ...ADMIN, phone: '01143788004' });
+    assert.equal(created.status, 201, JSON.stringify(created.body));
+    assert.equal(created.body.account.username, ADMIN.username);
+    assert.equal(created.body.account.email, ADMIN.email);
+    assert.equal(created.body.account.phone, '01143788004');
+
+    for (const identifier of [
+      ADMIN.username,
+      ADMIN.email,
+      '01143788004',
+      `  ${ADMIN.username.toUpperCase()} `,
+      ADMIN.email.toUpperCase(),
+    ]) {
+      const session = await login(identifier, ADMIN.password);
+      assert.equal(session.account.username, ADMIN.username, identifier);
+      assert.equal(session.account.id, created.body.account.id, identifier);
+    }
+
+    const wrong = await api(
+      '/api/auth/login',
+      jsonInit('POST', { identifier: ADMIN.username, password: 'wrong-pass-1' }),
+    );
+    assert.equal(wrong.status, 401);
+    assert.equal(wrong.body.error.code, 'invalid_credentials');
+  });
+
+  it('lets an owner admin be given a username of his own', async () => {
+    await setup({ ...ADMIN, phone: '01143788004' });
+    const admin = await login(ADMIN.username, ADMIN.password);
+    const owner = await api(
+      '/api/owners',
+      authed(admin.token, 'POST', { company: 'شركة النيل', name: 'أحمد صابر', phone: '01001112233' }),
+    );
+    assert.equal(owner.status, 201, JSON.stringify(owner.body));
+    const created = await api(
+      '/api/accounts',
+      authed(admin.token, 'POST', {
+        role: 'owner_admin',
+        ownerId: owner.body.owner.id,
+        name: 'أحمد صابر',
+        identifier: 'saber@nile.test',
+        username: 'saber.nile',
+        password: 'owner-pass-1',
+      }),
+    );
+    assert.equal(created.status, 201, JSON.stringify(created.body));
+    const session = await login('saber.nile', 'owner-pass-1');
+    assert.equal(session.account.username, 'saber.nile');
+  });
+
 });
 
 describe('super admin provisioning', () => {
@@ -128,7 +273,7 @@ describe('super admin provisioning', () => {
 
   it('creates an owner, a car, a driver and their logins, then a real trip flows', async () => {
     await setup();
-    const admin = await login(ADMIN.identifier, ADMIN.password);
+    const admin = await login(ADMIN.email, ADMIN.password);
 
     const owner = await api(
       '/api/owners',
@@ -170,6 +315,7 @@ describe('super admin provisioning', () => {
         ownerId,
         name: 'أحمد صابر',
         identifier: 'a@nile.test',
+        username: 'ahmed.saber',
         password: 'owner-pass-1',
       }),
     );
@@ -188,7 +334,7 @@ describe('super admin provisioning', () => {
     );
     assert.equal(driverLogin.status, 201, JSON.stringify(driverLogin.body));
 
-    const ownerSession = await login('a@nile.test', 'owner-pass-1');
+    const ownerSession = await login('ahmed.saber', 'owner-pass-1');
     const driverSession = await login('01000000001', 'driver-pass-1');
     assert.equal(ownerSession.account.role, 'owner_admin');
     assert.equal(driverSession.account.role, 'driver');
@@ -233,7 +379,7 @@ describe('super admin provisioning', () => {
 
   it('an owner admin cannot create accounts', async () => {
     await setup();
-    const admin = await login(ADMIN.identifier, ADMIN.password);
+    const admin = await login(ADMIN.email, ADMIN.password);
     const owner = await api(
       '/api/owners',
       authed(admin.token, 'POST', { company: 'شركة', name: 'مالك' }),
@@ -267,7 +413,7 @@ describe('super admin provisioning', () => {
 
   it('a driver account needs a driver that belongs to the named owner', async () => {
     await setup();
-    const admin = await login(ADMIN.identifier, ADMIN.password);
+    const admin = await login(ADMIN.email, ADMIN.password);
     const owner = await api(
       '/api/owners',
       authed(admin.token, 'POST', { company: 'شركة', name: 'مالك' }),

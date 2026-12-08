@@ -69,7 +69,7 @@ async function handleLogin(env, request) {
   const account = await findAccountByIdentifier(env, identifier);
   // Same answer for an unknown account and a wrong password.
   if (!account || !(await verifyPassword(password, account))) {
-    return fail(401, 'invalid_credentials', 'Wrong email, phone or password.');
+    return fail(401, 'invalid_credentials', 'Wrong username, email, phone or password.');
   }
   const session = await createSession(env, account, request.headers.get('user-agent'));
   await writeAudit(env, {

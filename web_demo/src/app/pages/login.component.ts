@@ -24,9 +24,9 @@ import { StoreService } from '../data/store.service';
 
         <div class="fields">
           <mat-form-field appearance="outline">
-            <mat-label>الإيميل أو الموبايل</mat-label>
+            <mat-label>اسم المستخدم أو الإيميل</mat-label>
             <input matInput [(ngModel)]="identifier" (keyup.enter)="submit()" dir="ltr"
-                   placeholder="01xxxxxxxxx أو name@company.eg" autocomplete="username" />
+                   placeholder="ahmed.taher أو name@company.eg" autocomplete="username" />
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>كلمة المرور</mat-label>
@@ -125,7 +125,7 @@ export class LoginComponent {
         this.error.set(result.message ?? 'مش عارفين ندخلك');
         return;
       }
-      this.store.enterFromServer('super');
+      this.store.enterFromServer(this.store.roleFromServer(this.server.account()?.role ?? 'super_admin'));
       void this.router.navigate([this.store.homeFor(this.store.role())]);
       return;
     }
