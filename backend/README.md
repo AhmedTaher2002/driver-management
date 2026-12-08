@@ -193,6 +193,11 @@ Auth is email or phone plus a password hashed with PBKDF2-SHA256 (WebCrypto,
 per-account salt and iteration count). The bearer token is random, only its
 SHA-256 is stored, and logout revokes it.
 
+Workers' WebCrypto refuses PBKDF2 above 100000 iterations
+(`NotSupportedError: iteration counts above 100000 are not supported`), so
+`PBKDF2_ITERATIONS` is capped there in code (`clampIterations` in `src/auth.js`)
+whatever the variable says. A higher number is not stronger here, it is a 500.
+
 ## Sync
 
 A device records a trip or an expense locally and queues it in its own outbox.
@@ -242,6 +247,26 @@ with a reason. One bad entry does not stop the batch.
 
 ## Photos
 
+### Receipt thumbnails without a bucket (the current deployment)
+
+R2 is not enabled on this Cloudflare account, so the Worker runs with no `BUCKET`
+binding. A receipt still reaches the owner: the phone shrinks the picture at save
+time (JPEG, longest edge ~1024, at most 150 KB), base64s it, and sends it inside
+the expense row as `thumbnail`. The full-size photo stays on the driver's phone.
+
+- Server side: `expenses.thumbnail_b64` (migration 0004), exposed as `thumbnail`
+  on every expense row in a sync answer. The ceiling is `MAX_THUMBNAIL_CHARS`
+  (220000 base64 characters) in `src/sync.js`; a bigger value is refused, not
+  truncated, and a value that is not valid base64 is dropped.
+- Uploads need a bucket: `POST /api/attachments` answers 503
+  `attachment_rejected` ("Photo storage is not configured on this deployment.")
+  while `BUCKET` is unset, instead of failing in a way that looks like a bug.
+- Moving to R2 later changes only where the bytes live: uncomment the
+  `[[r2_buckets]]` block in `wrangler.toml`, and the phone uploads the full file
+  through the same endpoint while the thumbnail keeps working as the preview.
+
+### Full-size photos in R2 (when the account has R2)
+
 A photo is uploaded as a plain binary body (no multipart), so a phone can stream
 the file straight from its own storage:
 
@@ -272,6 +297,9 @@ own edit to the last-write-wins rule.
 `accounts`, `sessions`, `trips`, `trip_stops`, `expenses`, `attachments`,
 `driver_financial_accounts`, `financial_transactions`, `statement_settlements`,
 `statement_settlement_events`, `audit_logs`.
+
+`migrations/0004_expense_thumbnails.sql` adds `thumbnail_b64` on expenses: the
+receipt thumbnail that travels inside the expense row (see "Photos" below).
 
 `migrations/0002_sync.sql` adds `deleted_at` on trips and expenses, plus
 `sync_devices`, `sync_client_ids` and `sync_changes`.

@@ -48,13 +48,27 @@ export async function hashPassword(password, saltHex, iterations) {
   return toHex(bits);
 }
 
+/**
+ * Cloudflare Workers' WebCrypto refuses PBKDF2 above 100000 iterations
+ * (NotSupportedError: "iteration counts above 100000 are not supported"), so
+ * that is the ceiling here. The configured count is clamped to it.
+ */
+export const MAX_PBKDF2_ITERATIONS = 100000;
+
+export function clampIterations(value, fallback = MAX_PBKDF2_ITERATIONS) {
+  const parsed = Number(value);
+  const wanted = Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : fallback;
+  return Math.min(wanted, MAX_PBKDF2_ITERATIONS);
+}
+
 /** Salt + hash for a new password. */
-export async function passwordRecord(password, iterations = 120000) {
+export async function passwordRecord(password, iterations = MAX_PBKDF2_ITERATIONS) {
   const salt = randomHex(16);
+  const count = clampIterations(iterations);
   return {
     salt,
-    iterations,
-    hash: await hashPassword(password, salt, iterations),
+    iterations: count,
+    hash: await hashPassword(password, salt, count),
   };
 }
 

@@ -25,6 +25,8 @@ import { expenseRow, tripRow } from './repos.js';
 import { ROLES, buildWhere, tenantScope } from './scope.js';
 
 const MAX_ENTRIES = 200;
+// About 150 KB of JPEG once base64-decoded. A receipt thumbnail, not a photo.
+const MAX_THUMBNAIL_CHARS = 220000;
 const MAX_PAGE = 500;
 const ENTITIES = new Set(['trip', 'expense']);
 const TRIP_SOURCES = new Set(['automatic_gps', 'driver_manual', 'admin_manual']);
@@ -53,6 +55,22 @@ function requireInt(value, field, { min = 0, max = Number.MAX_SAFE_INTEGER } = {
 function optionalInt(value, field) {
   if (value === null || value === undefined || value === '') return null;
   return requireInt(value, field);
+}
+
+/**
+ * The receipt thumbnail the phone sends inside an expense. Optional: a phone with
+ * no picture, or one that still uploads full-size photos to a bucket, sends
+ * nothing here.
+ */
+function optionalThumbnail(value) {
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value !== 'string') throw new EntryError('thumbnail must be a base64 string.');
+  const text = value.trim();
+  if (text.length > MAX_THUMBNAIL_CHARS) {
+    throw new EntryError(`thumbnail must be at most ${MAX_THUMBNAIL_CHARS} base64 characters.`);
+  }
+  if (!/^[A-Za-z0-9+/=]+$/.test(text)) throw new EntryError('thumbnail must be base64.');
+  return text;
 }
 
 function requireOneOf(value, field, allowed) {
@@ -299,9 +317,9 @@ async function createExpense(env, account, deviceId, payload) {
   const now = Date.now();
   await env.DB.prepare(
     `INSERT INTO expenses (id, owner_id, trip_id, driver_id, vehicle_id, category, amount_minor,
-                           currency, description, expense_date, approval_status,
+                           currency, description, expense_date, thumbnail_b64, approval_status,
                            created_at, updated_at, version)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, 1)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, 1)`,
   )
     .bind(
       id,
@@ -314,6 +332,7 @@ async function createExpense(env, account, deviceId, payload) {
       optionalString(payload.currency, 8) ?? 'EGP',
       optionalString(payload.description, 500),
       optionalInt(payload.expenseDate, 'expenseDate') ?? now,
+      optionalThumbnail(payload.thumbnail),
       now,
       now,
     )

@@ -62,6 +62,8 @@ export const expenseRow = (row) => ({
   currency: row.currency,
   description: row.description,
   expenseDate: row.expense_date,
+  // A small JPEG the phone sent with the row; the full-size photo stays on the phone.
+  thumbnail: row.thumbnail_b64 ?? null,
   approvalStatus: row.approval_status,
   reviewedAt: row.reviewed_at,
   updatedAt: row.updated_at,

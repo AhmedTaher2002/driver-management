@@ -50,6 +50,11 @@ async function attachmentInScope(env, account, id) {
 }
 
 export async function uploadAttachment(env, account, request) {
+  if (!env.BUCKET) {
+    // No bucket on this deployment: the phone keeps the full-size photo and sends
+    // a thumbnail inside the expense row instead.
+    throw new AttachmentError('Photo storage is not configured on this deployment.', 503);
+  }
   const url = new URL(request.url);
   const entityType = optionalString(url.searchParams.get('entityType'), 20) ?? 'expense';
   if (!ENTITY_TYPES.has(entityType)) {

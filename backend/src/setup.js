@@ -13,7 +13,7 @@
  * demo data and no default password anywhere in this file.
  */
 
-import { normalizeIdentifier, passwordRecord } from './auth.js';
+import { clampIterations, normalizeIdentifier, passwordRecord } from './auth.js';
 import { fail, json, optionalString, readJson } from './http.js';
 import { writeAudit } from './repos.js';
 import { ROLES } from './scope.js';
@@ -35,8 +35,7 @@ function sameSecret(given, expected) {
 }
 
 function iterations(env) {
-  const configured = Number(env?.PBKDF2_ITERATIONS);
-  return Number.isFinite(configured) && configured > 0 ? Math.trunc(configured) : 120000;
+  return clampIterations(env?.PBKDF2_ITERATIONS);
 }
 
 function isUniqueViolation(error) {

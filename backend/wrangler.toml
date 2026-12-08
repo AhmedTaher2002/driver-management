@@ -11,14 +11,17 @@ database_name = "fleet-db"
 database_id = "911f4915-7628-4a35-aead-ce839b07afa9"
 migrations_dir = "migrations"
 
-# Photos. The bucket has to exist on the account before a deploy that binds it.
-[[r2_buckets]]
-binding = "BUCKET"
-bucket_name = "fleet-attachments"
+# Photos. Optional on purpose: the account may not have R2 enabled yet, and a
+# binding to a bucket that does not exist fails the deploy. With this commented
+# out the Worker deploys and the phone sends a small thumbnail inside each
+# expense instead. Uncomment after the bucket exists and R2 is enabled.
+# [[r2_buckets]]
+# binding = "BUCKET"
+# bucket_name = "fleet-attachments"
 
 [vars]
 SESSION_TTL_HOURS = "720"
-PBKDF2_ITERATIONS = "120000"
+PBKDF2_ITERATIONS = "100000"
 
 # Days after upload before R2 deletes a photo. Empty means no rule has been set
 # yet. It is a deployment decision: put the same number in the bucket's lifecycle
