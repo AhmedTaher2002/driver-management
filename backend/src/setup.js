@@ -1,0 +1,371 @@
+/**
+ * First-run setup, and the super admin's provisioning endpoints.
+ *
+ * A fresh deployment has no accounts, so there is nobody to sign in as and
+ * nothing to sync into. `POST /api/setup` creates the first super admin exactly
+ * once: it works only while the accounts table is empty, and only with the
+ * SETUP_TOKEN secret set on the Worker (never in the repository). The insert is a
+ * single statement guarded by NOT EXISTS, so two racing requests cannot both
+ * create an account, and a second call after the first has nothing to insert.
+ *
+ * Everything else here is super-admin only and creates real records: an owner, a
+ * car, a driver, and the login that belongs to an owner or a driver. There is no
+ * demo data and no default password anywhere in this file.
+ */
+
+import { normalizeIdentifier, passwordRecord } from './auth.js';
+import { fail, json, optionalString, readJson } from './http.js';
+import { writeAudit } from './repos.js';
+import { ROLES } from './scope.js';
+
+/** Same rule as the app's first-run screen. */
+const MIN_PASSWORD = 6;
+
+const encoder = new TextEncoder();
+
+function sameSecret(given, expected) {
+  const left = encoder.encode(given ?? '');
+  const right = encoder.encode(expected ?? '');
+  if (left.length !== right.length) return false;
+  let difference = 0;
+  for (let index = 0; index < left.length; index += 1) {
+    difference |= left[index] ^ right[index];
+  }
+  return difference === 0;
+}
+
+function iterations(env) {
+  const configured = Number(env?.PBKDF2_ITERATIONS);
+  return Number.isFinite(configured) && configured > 0 ? Math.trunc(configured) : 120000;
+}
+
+function isUniqueViolation(error) {
+  return /UNIQUE constraint failed/i.test(String(error?.message ?? ''));
+}
+
+/** POST /api/setup — creates the first super admin, once. */
+export async function handleSetup(env, request) {
+  const configured = typeof env.SETUP_TOKEN === 'string' ? env.SETUP_TOKEN.trim() : '';
+  if (!configured) {
+    return fail(
+      503,
+      'setup_disabled',
+      'Setup is switched off on this deployment. Set the SETUP_TOKEN secret to enable it.',
+    );
+  }
+  const given = request.headers.get('x-setup-token') ?? '';
+  if (!sameSecret(given, configured)) {
+    return fail(403, 'setup_forbidden', 'Wrong setup token.');
+  }
+
+  const body = await readJson(request);
+  const name = optionalString(body?.name, 120);
+  const identifier = normalizeIdentifier(body?.identifier);
+  const password = typeof body?.password === 'string' ? body.password : '';
+  if (!name || !identifier) {
+    return fail(400, 'missing_fields', 'A name and an email or phone are required.');
+  }
+  if (password.length < MIN_PASSWORD) {
+    return fail(400, 'password_too_short', `The password must be at least ${MIN_PASSWORD} characters.`);
+  }
+
+  const now = Date.now();
+  const record = await passwordRecord(password, iterations(env));
+  const isEmail = identifier.includes('@');
+  const id = `acc_${crypto.randomUUID()}`;
+
+  const result = await env.DB.prepare(
+    `INSERT INTO accounts (id, email, phone, name, role, owner_id, driver_id,
+                           password_hash, password_salt, password_iterations,
+                           active, created_at, updated_at)
+     SELECT ?1, ?2, ?3, ?4, 'super_admin', NULL, NULL, ?5, ?6, ?7, 1, ?8, ?8
+      WHERE NOT EXISTS (SELECT 1 FROM accounts)`,
+  )
+    .bind(
+      id,
+      isEmail ? identifier : null,
+      isEmail ? null : identifier,
+      name,
+      record.hash,
+      record.salt,
+      record.iterations,
+      now,
+    )
+    .run();
+
+  if ((result?.meta?.changes ?? 0) === 0) {
+    return fail(
+      409,
+      'already_set_up',
+      'This deployment already has an account. Setup cannot run a second time.',
+    );
+  }
+
+  await writeAudit(env, {
+    id: `aud_${crypto.randomUUID()}`,
+    ownerId: null,
+    actorAccountId: id,
+    action: 'setup.super_admin_created',
+    entityType: 'account',
+    entityId: id,
+  });
+
+  return json(
+    {
+      account: {
+        id,
+        name,
+        email: isEmail ? identifier : null,
+        phone: isEmail ? null : identifier,
+        role: ROLES.superAdmin,
+      },
+    },
+    201,
+  );
+}
+
+function superAdminOnly(account) {
+  if (account?.role === ROLES.superAdmin) return null;
+  return fail(403, 'forbidden', 'Only the super admin can do this.');
+}
+
+/** POST /api/owners — a real owner (the person whose cars these are). */
+export async function createOwner(env, account, request) {
+  const denied = superAdminOnly(account);
+  if (denied) return denied;
+
+  const body = await readJson(request);
+  const company = optionalString(body?.company, 160);
+  const name = optionalString(body?.name, 120);
+  if (!company || !name) {
+    return fail(400, 'missing_fields', 'A company name and a contact name are required.');
+  }
+  const id = `own_${crypto.randomUUID()}`;
+  const now = Date.now();
+  try {
+    await env.DB.prepare(
+      `INSERT INTO owners (id, company, name, phone, email, active, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, 1, ?, ?)`,
+    )
+      .bind(
+        id,
+        company,
+        name,
+        optionalString(body?.phone, 40),
+        optionalString(body?.email, 160)?.toLowerCase() ?? null,
+        now,
+        now,
+      )
+      .run();
+  } catch (error) {
+    if (isUniqueViolation(error)) return fail(409, 'duplicate', 'That owner already exists.');
+    throw error;
+  }
+
+  await writeAudit(env, {
+    id: `aud_${crypto.randomUUID()}`,
+    ownerId: id,
+    actorAccountId: account.id,
+    action: 'owner.created',
+    entityType: 'owner',
+    entityId: id,
+  });
+  return json({ owner: { id, company, name } }, 201);
+}
+
+async function ownerExists(env, ownerId) {
+  const row = await env.DB.prepare('SELECT id FROM owners WHERE id = ?').bind(ownerId).first();
+  return Boolean(row);
+}
+
+/** POST /api/drivers — a driver row under an owner. */
+export async function createDriver(env, account, request) {
+  const denied = superAdminOnly(account);
+  if (denied) return denied;
+
+  const body = await readJson(request);
+  const ownerId = optionalString(body?.ownerId, 60);
+  const name = optionalString(body?.name, 120);
+  if (!ownerId || !name) {
+    return fail(400, 'missing_fields', 'ownerId and name are required.');
+  }
+  if (!(await ownerExists(env, ownerId))) {
+    return fail(404, 'not_found', 'No such owner.');
+  }
+
+  const id = `drv_${crypto.randomUUID()}`;
+  const now = Date.now();
+  await env.DB.prepare(
+    `INSERT INTO drivers (id, owner_id, name, phone, licence, active, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, 1, ?, ?)`,
+  )
+    .bind(id, ownerId, name, optionalString(body?.phone, 40), optionalString(body?.licence, 60), now, now)
+    .run();
+
+  await writeAudit(env, {
+    id: `aud_${crypto.randomUUID()}`,
+    ownerId,
+    actorAccountId: account.id,
+    action: 'driver.created',
+    entityType: 'driver',
+    entityId: id,
+  });
+  return json({ driver: { id, ownerId, name } }, 201);
+}
+
+/** POST /api/vehicles — a car under an owner, optionally assigned to a driver. */
+export async function createVehicle(env, account, request) {
+  const denied = superAdminOnly(account);
+  if (denied) return denied;
+
+  const body = await readJson(request);
+  const ownerId = optionalString(body?.ownerId, 60);
+  const plate = optionalString(body?.plate, 40);
+  const name = optionalString(body?.name, 120);
+  const driverId = optionalString(body?.driverId, 60);
+  if (!ownerId || !plate || !name) {
+    return fail(400, 'missing_fields', 'ownerId, plate and name are required.');
+  }
+  if (!(await ownerExists(env, ownerId))) {
+    return fail(404, 'not_found', 'No such owner.');
+  }
+  if (driverId) {
+    const driver = await env.DB.prepare('SELECT id, owner_id FROM drivers WHERE id = ?')
+      .bind(driverId)
+      .first();
+    if (!driver || driver.owner_id !== ownerId) {
+      return fail(400, 'bad_driver', 'That driver does not belong to this owner.');
+    }
+  }
+
+  const id = `veh_${crypto.randomUUID()}`;
+  const now = Date.now();
+  try {
+    await env.DB.prepare(
+      `INSERT INTO vehicles (id, owner_id, plate, name, brand, model, driver_id, active, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+    )
+      .bind(
+        id,
+        ownerId,
+        plate,
+        name,
+        optionalString(body?.brand, 60),
+        optionalString(body?.model, 60),
+        driverId,
+        now,
+        now,
+      )
+      .run();
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      return fail(409, 'duplicate_plate', 'This owner already has a car with that plate.');
+    }
+    throw error;
+  }
+
+  await writeAudit(env, {
+    id: `aud_${crypto.randomUUID()}`,
+    ownerId,
+    actorAccountId: account.id,
+    action: 'vehicle.created',
+    entityType: 'vehicle',
+    entityId: id,
+  });
+  return json({ vehicle: { id, ownerId, plate, name, driverId } }, 201);
+}
+
+/** POST /api/accounts — the login an owner or a driver signs in with. */
+export async function createAccount(env, account, request) {
+  const denied = superAdminOnly(account);
+  if (denied) return denied;
+
+  const body = await readJson(request);
+  const role = optionalString(body?.role, 40);
+  const ownerId = optionalString(body?.ownerId, 60);
+  const driverId = optionalString(body?.driverId, 60);
+  const name = optionalString(body?.name, 120);
+  const identifier = normalizeIdentifier(body?.identifier);
+  const password = typeof body?.password === 'string' ? body.password : '';
+
+  if (role !== ROLES.ownerAdmin && role !== ROLES.driver) {
+    return fail(400, 'bad_role', 'role must be owner_admin or driver.');
+  }
+  if (!ownerId || !name || !identifier) {
+    return fail(400, 'missing_fields', 'ownerId, name and an email or phone are required.');
+  }
+  if (password.length < MIN_PASSWORD) {
+    return fail(400, 'password_too_short', `The password must be at least ${MIN_PASSWORD} characters.`);
+  }
+  if (role === ROLES.driver && !driverId) {
+    return fail(400, 'missing_fields', 'A driver account needs its driverId.');
+  }
+  if (!(await ownerExists(env, ownerId))) {
+    return fail(404, 'not_found', 'No such owner.');
+  }
+  if (role === ROLES.driver) {
+    const driver = await env.DB.prepare('SELECT id, owner_id FROM drivers WHERE id = ?')
+      .bind(driverId)
+      .first();
+    if (!driver || driver.owner_id !== ownerId) {
+      return fail(400, 'bad_driver', 'That driver does not belong to this owner.');
+    }
+  }
+
+  const isEmail = identifier.includes('@');
+  const id = `acc_${crypto.randomUUID()}`;
+  const now = Date.now();
+  const record = await passwordRecord(password, iterations(env));
+  try {
+    await env.DB.prepare(
+      `INSERT INTO accounts (id, email, phone, name, role, owner_id, driver_id,
+                             password_hash, password_salt, password_iterations,
+                             active, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+    )
+      .bind(
+        id,
+        isEmail ? identifier : null,
+        isEmail ? null : identifier,
+        name,
+        role,
+        ownerId,
+        role === ROLES.driver ? driverId : null,
+        record.hash,
+        record.salt,
+        record.iterations,
+        now,
+        now,
+      )
+      .run();
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      return fail(409, 'duplicate_identifier', 'That email or phone already has an account.');
+    }
+    throw error;
+  }
+
+  await writeAudit(env, {
+    id: `aud_${crypto.randomUUID()}`,
+    ownerId,
+    actorAccountId: account.id,
+    action: 'account.created',
+    entityType: 'account',
+    entityId: id,
+    detail: { role },
+  });
+  return json(
+    {
+      account: {
+        id,
+        name,
+        role,
+        email: isEmail ? identifier : null,
+        phone: isEmail ? null : identifier,
+        ownerId,
+        driverId: role === ROLES.driver ? driverId : null,
+      },
+    },
+    201,
+  );
+}

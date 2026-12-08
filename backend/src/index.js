@@ -32,11 +32,18 @@ import {
 } from './repos.js';
 import { canReadAudit } from './scope.js';
 import { downloadAttachment, uploadAttachment } from './attachments.js';
+import {
+  createAccount,
+  createDriver,
+  createOwner,
+  createVehicle,
+  handleSetup,
+} from './setup.js';
 import { pullChanges, pushEntries } from './sync.js';
 
 const CORS = {
   'access-control-allow-origin': '*',
-  'access-control-allow-headers': 'authorization, content-type',
+  'access-control-allow-headers': 'authorization, content-type, x-setup-token',
   'access-control-allow-methods': 'GET, POST, OPTIONS',
 };
 
@@ -97,6 +104,12 @@ async function route(env, request) {
     return json({ ok: true, service: 'fleet-api', time: Date.now() });
   }
 
+  // First-run only: creates the first super admin while the accounts table is
+  // empty. Needs the SETUP_TOKEN secret and an x-setup-token header.
+  if (path === '/api/setup' && request.method === 'POST') {
+    return handleSetup(env, request);
+  }
+
   if (path === '/api/auth/login' && request.method === 'POST') {
     return handleLogin(env, request);
   }
@@ -115,6 +128,11 @@ async function route(env, request) {
   }
 
   if (path === '/api/vehicles') {
+    if (request.method === 'POST') {
+      return authenticated(async (env2, request2, account) =>
+        createVehicle(env2, account, request2),
+      )(env, request);
+    }
     return authenticated(async (env2, _request, account) =>
       json({ vehicles: await listVehicles(env2, account) }),
     )(env, request);
@@ -130,8 +148,25 @@ async function route(env, request) {
   }
 
   if (path === '/api/drivers') {
+    if (request.method === 'POST') {
+      return authenticated(async (env2, request2, account) =>
+        createDriver(env2, account, request2),
+      )(env, request);
+    }
     return authenticated(async (env2, _request, account) =>
       json({ drivers: await listDrivers(env2, account) }),
+    )(env, request);
+  }
+
+  if (path === '/api/owners' && request.method === 'POST') {
+    return authenticated(async (env2, request2, account) =>
+      createOwner(env2, account, request2),
+    )(env, request);
+  }
+
+  if (path === '/api/accounts' && request.method === 'POST') {
+    return authenticated(async (env2, request2, account) =>
+      createAccount(env2, account, request2),
     )(env, request);
   }
 

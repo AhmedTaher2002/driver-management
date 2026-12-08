@@ -1,0 +1,303 @@
+import assert from 'node:assert/strict';
+import { beforeEach, describe, it } from 'node:test';
+
+import worker from '../src/index.js';
+import { DeviceClient } from './helpers/client.mjs';
+import { createD1 } from './helpers/d1.mjs';
+import { applyMigrations } from './helpers/migrate.mjs';
+
+/**
+ * A fresh deployment has no accounts at all: no demo logins, no seed, nothing to
+ * sign in as. These tests cover the only way in - POST /api/setup, which works
+ * once, needs the SETUP_TOKEN secret, and creates the super admin - and then the
+ * super admin's own provisioning of an owner, a car, a driver and their logins.
+ *
+ * The last test proves the whole point: with no seed anywhere, a driver signs in
+ * on one device, records a trip offline, pushes it, and the owner pulls it.
+ */
+
+const SETUP_TOKEN = 'setup-secret-123';
+const ADMIN = { name: 'أحمد طاهر', identifier: 'owner@fleet.test', password: 'fleet-pass-1' };
+
+let env;
+
+function freshEnv({ withToken = true } = {}) {
+  const d1 = createD1();
+  applyMigrations(d1);
+  env = { DB: d1, PBKDF2_ITERATIONS: '2000', SESSION_TTL_HOURS: '720' };
+  if (withToken) env.SETUP_TOKEN = SETUP_TOKEN;
+}
+
+async function api(path, init = {}) {
+  const response = await worker.fetch(new Request(`https://api.test${path}`, init), env);
+  const text = await response.text();
+  let body = null;
+  try {
+    body = text ? JSON.parse(text) : null;
+  } catch {
+    body = text;
+  }
+  return { status: response.status, body };
+}
+
+function jsonInit(method, body, headers = {}) {
+  return {
+    method,
+    headers: { 'content-type': 'application/json', ...headers },
+    body: JSON.stringify(body),
+  };
+}
+
+function setup(body = ADMIN, token = SETUP_TOKEN) {
+  return api('/api/setup', jsonInit('POST', body, { 'x-setup-token': token }));
+}
+
+async function login(identifier, password) {
+  const response = await api('/api/auth/login', jsonInit('POST', { identifier, password }));
+  assert.equal(
+    response.status,
+    200,
+    `login ${identifier} answered ${response.status} ${JSON.stringify(response.body)}`,
+  );
+  return response.body;
+}
+
+function authed(token, method, body) {
+  return {
+    method,
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+  };
+}
+
+describe('first-run setup', () => {
+  beforeEach(() => freshEnv());
+
+  it('is switched off when the deployment has no setup token', async () => {
+    freshEnv({ withToken: false });
+    const response = await setup();
+    assert.equal(response.status, 503);
+    assert.equal(response.body.error.code, 'setup_disabled');
+  });
+
+  it('refuses a wrong setup token', async () => {
+    const response = await setup(ADMIN, 'not-the-token');
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error.code, 'setup_forbidden');
+  });
+
+  it('creates the super admin and that account can sign in', async () => {
+    const created = await setup();
+    assert.equal(created.status, 201);
+    assert.equal(created.body.account.role, 'super_admin');
+
+    const session = await login(ADMIN.identifier, ADMIN.password);
+    assert.equal(session.account.role, 'super_admin');
+
+    const me = await api('/api/auth/me', {
+      headers: { authorization: `Bearer ${session.token}` },
+    });
+    assert.equal(me.status, 200);
+    assert.equal(me.body.account.email, ADMIN.identifier);
+  });
+
+  it('cannot run a second time, even with the right token', async () => {
+    assert.equal((await setup()).status, 201);
+    const second = await setup({
+      name: 'شخص تاني',
+      identifier: 'other@fleet.test',
+      password: 'another-pass-1',
+    });
+    assert.equal(second.status, 409);
+    assert.equal(second.body.error.code, 'already_set_up');
+
+    // The second attempt did not create an account either.
+    const accounts = await env.DB.prepare('SELECT count(*) AS n FROM accounts').first();
+    assert.equal(Number(accounts.n), 1);
+  });
+
+  it('rejects a short password the way the app does', async () => {
+    const response = await setup({ ...ADMIN, password: '123' });
+    assert.equal(response.status, 400);
+    assert.equal(response.body.error.code, 'password_too_short');
+  });
+});
+
+describe('super admin provisioning', () => {
+  beforeEach(() => freshEnv());
+
+  it('creates an owner, a car, a driver and their logins, then a real trip flows', async () => {
+    await setup();
+    const admin = await login(ADMIN.identifier, ADMIN.password);
+
+    const owner = await api(
+      '/api/owners',
+      authed(admin.token, 'POST', {
+        company: 'شركة النيل للنقل',
+        name: 'أحمد صابر',
+        phone: '01001112233',
+        email: 'a@nile.test',
+      }),
+    );
+    assert.equal(owner.status, 201, JSON.stringify(owner.body));
+    const ownerId = owner.body.owner.id;
+
+    const driver = await api(
+      '/api/drivers',
+      authed(admin.token, 'POST', { ownerId, name: 'محمود عبد الرحمن', phone: '01000000001' }),
+    );
+    assert.equal(driver.status, 201, JSON.stringify(driver.body));
+    const driverId = driver.body.driver.id;
+
+    const vehicle = await api(
+      '/api/vehicles',
+      authed(admin.token, 'POST', {
+        ownerId,
+        plate: 'أ ب ج 1234',
+        name: 'نقل 128',
+        brand: 'مرسيدس',
+        model: 'أكتروس',
+        driverId,
+      }),
+    );
+    assert.equal(vehicle.status, 201, JSON.stringify(vehicle.body));
+    const vehicleId = vehicle.body.vehicle.id;
+
+    const ownerLogin = await api(
+      '/api/accounts',
+      authed(admin.token, 'POST', {
+        role: 'owner_admin',
+        ownerId,
+        name: 'أحمد صابر',
+        identifier: 'a@nile.test',
+        password: 'owner-pass-1',
+      }),
+    );
+    assert.equal(ownerLogin.status, 201, JSON.stringify(ownerLogin.body));
+
+    const driverLogin = await api(
+      '/api/accounts',
+      authed(admin.token, 'POST', {
+        role: 'driver',
+        ownerId,
+        driverId,
+        name: 'محمود عبد الرحمن',
+        identifier: '01000000001',
+        password: 'driver-pass-1',
+      }),
+    );
+    assert.equal(driverLogin.status, 201, JSON.stringify(driverLogin.body));
+
+    const ownerSession = await login('a@nile.test', 'owner-pass-1');
+    const driverSession = await login('01000000001', 'driver-pass-1');
+    assert.equal(ownerSession.account.role, 'owner_admin');
+    assert.equal(driverSession.account.role, 'driver');
+
+    // Two devices against the provisioned deployment: the driver records a trip
+    // with no connection, pushes it, the owner pulls it.
+    const driverPhone = new DeviceClient({
+      name: 'driver phone',
+      deviceId: 'dev_live_driver',
+      token: driverSession.token,
+      api,
+    });
+    const ownerPhone = new DeviceClient({
+      name: 'owner phone',
+      deviceId: 'dev_live_owner',
+      token: ownerSession.token,
+      api,
+    });
+
+    driverPhone.online = false;
+    driverPhone.recordTrip({
+      vehicleId,
+      source: 'driver_manual',
+      from: 'القاهرة',
+      to: 'أسيوط',
+      startTime: Date.UTC(2026, 11, 8, 5, 30),
+      distanceM: 305200,
+      priceMinor: 240000,
+      status: 'pending_review',
+    });
+    driverPhone.online = true;
+    const pushed = await driverPhone.sync();
+    const serverId = pushed.pushed?.[0]?.serverId;
+    assert.ok(serverId, `push: ${JSON.stringify(pushed)}`);
+
+    await ownerPhone.sync();
+    const onOwner = ownerPhone.trips().find((row) => row.serverId === serverId);
+    assert.ok(onOwner, 'the trip reached the owner device');
+    assert.equal(onOwner.priceMinor, 240000);
+    assert.equal(onOwner.from, 'القاهرة');
+  });
+
+  it('an owner admin cannot create accounts', async () => {
+    await setup();
+    const admin = await login(ADMIN.identifier, ADMIN.password);
+    const owner = await api(
+      '/api/owners',
+      authed(admin.token, 'POST', { company: 'شركة', name: 'مالك' }),
+    );
+    const ownerId = owner.body.owner.id;
+    await api(
+      '/api/accounts',
+      authed(admin.token, 'POST', {
+        role: 'owner_admin',
+        ownerId,
+        name: 'مالك',
+        identifier: 'owner2@fleet.test',
+        password: 'owner-pass-2',
+      }),
+    );
+    const ownerSession = await login('owner2@fleet.test', 'owner-pass-2');
+
+    const attempt = await api(
+      '/api/accounts',
+      authed(ownerSession.token, 'POST', {
+        role: 'driver',
+        ownerId,
+        name: 'سواق جديد',
+        identifier: '01000000099',
+        password: 'driver-pass-2',
+      }),
+    );
+    assert.equal(attempt.status, 403);
+    assert.equal(attempt.body.error.code, 'forbidden');
+  });
+
+  it('a driver account needs a driver that belongs to the named owner', async () => {
+    await setup();
+    const admin = await login(ADMIN.identifier, ADMIN.password);
+    const owner = await api(
+      '/api/owners',
+      authed(admin.token, 'POST', { company: 'شركة', name: 'مالك' }),
+    );
+    const ownerId = owner.body.owner.id;
+
+    const missing = await api(
+      '/api/accounts',
+      authed(admin.token, 'POST', {
+        role: 'driver',
+        ownerId,
+        name: 'سواق',
+        identifier: '01000000077',
+        password: 'driver-pass-3',
+      }),
+    );
+    assert.equal(missing.status, 400);
+
+    const wrongDriver = await api(
+      '/api/accounts',
+      authed(admin.token, 'POST', {
+        role: 'driver',
+        ownerId,
+        driverId: 'drv_does_not_exist',
+        name: 'سواق',
+        identifier: '01000000077',
+        password: 'driver-pass-3',
+      }),
+    );
+    assert.equal(wrongDriver.status, 400);
+    assert.equal(wrongDriver.body.error.code, 'bad_driver');
+  });
+});
