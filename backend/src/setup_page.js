@@ -20,9 +20,9 @@ import {
   sameSecret,
 } from './setup.js';
 
-const UNAVAILABLE = 'الصفحة مش متاحة';
+export const UNAVAILABLE = 'الصفحة مش متاحة';
 
-function escapeHtml(value) {
+export function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -31,7 +31,7 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
-function html(body, status = 200) {
+export function html(body, status = 200) {
   return new Response(body, {
     status,
     headers: {
@@ -45,7 +45,7 @@ function html(body, status = 200) {
   });
 }
 
-const STYLE = `
+export const STYLE = `
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
   body {
@@ -80,7 +80,7 @@ const STYLE = `
   .plain { margin: 40px auto; max-width: 320px; text-align: center; font-size: 16px; color: #5b6b85; }
 `;
 
-function layout(title, inner) {
+export function layout(title, inner) {
   return `<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -96,7 +96,7 @@ ${inner}
 </html>`;
 }
 
-function unavailablePage() {
+export function unavailablePage() {
   return html(
     layout(
       UNAVAILABLE,

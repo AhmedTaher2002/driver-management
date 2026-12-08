@@ -39,6 +39,7 @@ import {
   createVehicle,
   handleSetup,
 } from './setup.js';
+import { handleResetPage } from './password_reset.js';
 import { handleSetupPage } from './setup_page.js';
 import { pullChanges, pushEntries } from './sync.js';
 
@@ -115,6 +116,12 @@ async function route(env, request) {
   // same one-time rule as /api/setup.
   if (path === '/setup') {
     return handleSetupPage(env, request);
+  }
+
+  // A one-time link for setting a password, typed by the person on his phone.
+  // Only a live, unused token in `password_resets` opens it.
+  if (path === '/reset') {
+    return handleResetPage(env, request);
   }
 
   if (path === '/api/auth/login' && request.method === 'POST') {

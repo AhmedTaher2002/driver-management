@@ -86,6 +86,29 @@ deployment is provisioned through the API, one real record at a time:
 `POST /api/accounts` for the owner's and the driver's login. No demo accounts, no
 default password.
 
+### A forgotten password
+
+Nobody can read a password back, so a person who forgets his sets a new one on
+the same kind of page he set the first one on. The link is made here, out of
+band, and sent to him:
+
+```bash
+CLOUDFLARE_API_TOKEN=... node scripts/make-reset-link.mjs --minutes 60
+```
+
+It prints the URL once (`https://<worker-host>/reset?token=...`) and stores only
+the SHA-256 of the token in `password_resets`, so a copy of the database cannot
+open the page. The page asks for two fields, «الباسورد الجديد» and «تأكيد
+الباسورد», with the errors shown next to the field, and then says he can sign in.
+
+What the link can do is deliberately narrow: it sets that one account's password
+and nothing else, so the name, the phone login and the role stay exactly as they
+were, and no form field can point it at another account or create one. It expires
+on its own (`--minutes`, 60 by default, or the `RESET_TTL_MINUTES` variable), the
+first successful submit writes `used_at` and closes it for good, and a successful
+submit retires any other open link for that account. A missing, expired, already
+used or unknown token answers the same plain «الصفحة مش متاحة» page as setup.
+
 **Never seed a deployed database.** `npm run seed:remote` writes the five demo
 logins (password `1234`) and synthetic owners, drivers, cars, trips and expenses
 into whatever database it points at. Those accounts must never exist on a
