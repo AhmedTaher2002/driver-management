@@ -23,6 +23,9 @@ migrations_dir = "migrations"
 SESSION_TTL_HOURS = "720"
 PBKDF2_ITERATIONS = "100000"
 
+# Where the setup page sends a person once the account exists: the web login.
+WEB_URL = "https://driver-management.pages.dev/"
+
 # Days after upload before R2 deletes a photo. Empty means no rule has been set
 # yet. It is a deployment decision: put the same number in the bucket's lifecycle
 # rule with `npm run photos:retention <days>`.

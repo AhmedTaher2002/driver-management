@@ -77,10 +77,15 @@ export const STYLE = `
   button:active { background: #24365c; }
   .foot { margin: 18px 0 0; font-size: 12px; line-height: 1.7; color: #7b8aa1; text-align: center; }
   .ok { font-size: 44px; text-align: center; }
+  a.go {
+    display: block; text-align: center; text-decoration: none; height: 50px; line-height: 50px;
+    border-radius: 14px; background: #16233d; color: #fff; font-size: 16px; font-weight: 700;
+  }
+  a.go:active { background: #24365c; }
   .plain { margin: 40px auto; max-width: 320px; text-align: center; font-size: 16px; color: #5b6b85; }
 `;
 
-export function layout(title, inner) {
+export function layout(title, inner, head = '') {
   return `<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -88,7 +93,7 @@ export function layout(title, inner) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>${escapeHtml(title)}</title>
-<style>${STYLE}</style>
+${head}<style>${STYLE}</style>
 </head>
 <body>
 ${inner}
@@ -137,20 +142,33 @@ function formPage(token, { values = {}, errors = {} } = {}, status = 200) {
   );
 }
 
-function successPage(account) {
+/** The web app's login page: where a person goes the moment the account exists. */
+export const DEFAULT_LOGIN_URL = 'https://driver-management.pages.dev/';
+
+export function loginUrl(env) {
+  const configured = typeof env?.WEB_URL === 'string' ? env.WEB_URL.trim() : '';
+  return configured || DEFAULT_LOGIN_URL;
+}
+
+function successPage(account, login) {
   const who = account.phone ?? account.email ?? '';
+  // The account exists at this point, so the page has one job left: put him on
+  // the login form. It says what happened, then goes there by itself, and the
+  // button does the same thing for a browser that ignores the refresh.
   return html(
     layout(
       'تم إنشاء الحساب',
       `<main class="card">
   <div class="ok">✅</div>
   <h1>تم إنشاء حساب السوبر أدمن</h1>
-  <p class="sub">الحساب جاهز. الصفحة دي اتقفلت خلاص ومش هتشتغل تاني.</p>
+  <p class="sub">الحساب جاهز. بنوديك على صفحة الدخول دلوقتي، وسجّل بنفس الرقم والباسورد اللي كتبتهم.</p>
   <label>تسجيل الدخول
     <input value="${escapeHtml(who)}" dir="ltr" readonly>
   </label>
-  <p class="foot">افتح التطبيق وسجّل بنفس الرقم والباسورد اللي كتبتهم.</p>
+  <p style="margin:18px 0 0"><a class="go" href="${escapeHtml(login)}">صفحة الدخول</a></p>
+  <p class="foot">لو الصفحة ما اتغيرتش لوحدها، دوس على «صفحة الدخول». الصفحة دي اتقفلت خلاص ومش هتشتغل تاني.</p>
 </main>`,
+      `<meta http-equiv="refresh" content="3; url=${escapeHtml(login)}">`,
     ),
   );
 }
@@ -223,5 +241,5 @@ export async function handleSetupPage(env, request) {
       400,
     );
   }
-  return successPage(created.account);
+  return successPage(created.account, loginUrl(env));
 }

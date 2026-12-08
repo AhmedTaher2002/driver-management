@@ -50,6 +50,14 @@ const GOOD = {
 };
 
 describe('the setup page', () => {
+  it('sends the success step to the configured login address', async () => {
+    env.WEB_URL = 'https://preview.example.test/login';
+    const created = await postForm({ ...GOOD, token: TOKEN });
+    assert.equal(created.status, 200);
+    assert.match(created.body, /url=https:\/\/preview\.example\.test\/login/);
+    assert.match(created.body, /href="https:\/\/preview\.example\.test\/login"/);
+  });
+
   beforeEach(() => freshEnv());
 
   it('shows the form with the right token', async () => {
@@ -106,6 +114,14 @@ describe('the setup page', () => {
     const created = await postForm({ ...GOOD, token: TOKEN });
     assert.equal(created.status, 200);
     assert.match(created.body, /تم إنشاء حساب السوبر أدمن/);
+    // The account exists now, so the page sends him to the login form: a refresh
+    // for the browser and a button for anything that ignores it.
+    assert.match(
+      created.body,
+      /<meta http-equiv="refresh" content="3; url=https:\/\/driver-management\.pages\.dev\/">/,
+    );
+    assert.match(created.body, /href="https:\/\/driver-management\.pages\.dev\/"/);
+    assert.match(created.body, /صفحة الدخول/);
 
     const account = await env.DB.prepare(
       'SELECT role, phone, name FROM accounts',
