@@ -9,6 +9,7 @@ import '../../core/money/money.dart';
 import '../../database/app_database.dart';
 import '../../data/repositories/driver_statement_repository.dart';
 import '../../data/repositories/statement_settlement_repository.dart';
+import 'expense_receipt_photo.dart';
 import '../../domain/enums.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/enum_labels.dart';
@@ -606,7 +607,10 @@ class _DayCard extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(vertical: 4),
                           child: Row(
                             children: [
-                              _ExpensePhotos(expenseId: expense.id),
+                              ExpenseReceiptPhoto(
+                                expenseId: expense.id,
+                                thumbnail: expense.thumbnail,
+                              ),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Column(
@@ -699,76 +703,6 @@ class _DayCard extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// The expense's photos, as thumbnails that open full size.
-class _ExpensePhotos extends ConsumerWidget {
-  const _ExpensePhotos({required this.expenseId});
-
-  final String expenseId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    return FutureBuilder(
-      future: ref
-          .read(attachmentRepositoryProvider)
-          .listFor(AttachmentOwnerType.expense, expenseId),
-      builder: (context, snapshot) {
-        final photos = snapshot.data ?? const [];
-        if (photos.isEmpty) {
-          return SizedBox(
-            width: 48,
-            child: Text(
-              l10n.t('noPhoto'),
-              style: const TextStyle(fontSize: 9),
-            ),
-          );
-        }
-        final file = File(photos.first.localPath);
-        return InkWell(
-          onTap: () => showDialog<void>(
-            context: context,
-            builder: (context) => Dialog(
-              backgroundColor: Colors.black,
-              insetPadding: const EdgeInsets.all(12),
-              child: Stack(
-                children: [
-                  InteractiveViewer(
-                    maxScale: 5,
-                    child: Center(child: Image.file(file)),
-                  ),
-                  Positioned(
-                    top: 4,
-                    right: 4,
-                    child: IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white),
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: Image.file(
-              file,
-              width: 48,
-              height: 48,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stack) => Container(
-                width: 48,
-                height: 48,
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                child: const Icon(Icons.broken_image, size: 18),
-              ),
-            ),
-          ),
-        );
-      },
     );
   }
 }

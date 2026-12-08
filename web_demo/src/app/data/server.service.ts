@@ -14,22 +14,42 @@ export type ServerStatus = 'unknown' | 'checking' | 'online' | 'offline';
 export class ServerService {
   readonly apiBase = signal<string>(this.storedBase());
   readonly status = signal<ServerStatus>('unknown');
+
+  /**
+   * نتيجة قراءة config.json: `loaded` فيها عنوان سيرفر، `none` مفيش عنوان
+   * خالص (نسخة عرض محلية عن قصد)، و`failed` القراءة نفسها فشلت (شبكة أو
+   * الصفحة اتفتحت قبل ما الكونفيج يوصل). الفرق مهم: الحالة التانية غلط
+   * الباسورد مش هتفرق فيها، والتالتة السبب فيها الاتصال مش الباسورد.
+   */
+  readonly configState = signal<'unknown' | 'loaded' | 'none' | 'failed'>('unknown');
   readonly message = signal<string>('');
   readonly lastCheck = signal<string>('');
 
   /** بيقرأ config.json مرة واحدة عند فتح التطبيق (لو مفيش عنوان متسجل). */
   async loadConfig(): Promise<void> {
-    if (this.apiBase()) return;
+    if (this.apiBase()) {
+      this.configState.set('loaded');
+      return;
+    }
     try {
       const response = await fetch('config.json', { cache: 'no-store' });
-      if (!response.ok) return;
+      if (!response.ok) {
+        this.configState.set('failed');
+        return;
+      }
       const data: unknown = await response.json();
       const base = typeof (data as { apiBase?: unknown })?.apiBase === 'string'
         ? String((data as { apiBase: string }).apiBase)
         : '';
-      if (base.trim()) this.apiBase.set(this.clean(base));
+      if (base.trim()) {
+        this.apiBase.set(this.clean(base));
+        this.configState.set('loaded');
+      } else {
+        this.configState.set('none');
+      }
     } catch {
-      // مفيش كونفيج: تفضل نسخة عرض محلية
+      // القراءة نفسها فشلت: مش معناها إن مفيش سيرفر
+      this.configState.set('failed');
     }
   }
 

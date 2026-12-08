@@ -54,4 +54,16 @@ void main() {
     expect(shrinkToThumbnail(Uint8List.fromList([1, 2, 3, 4, 5])), isNull);
     expect(shrinkToThumbnail(Uint8List(0)), isNull);
   });
+
+  test('decode returns the bytes behind a stored thumbnail', () {
+    final encoded = base64Encode(Uint8List.fromList([9, 8, 7, 6]));
+    expect(ReceiptThumbnail.decode(encoded), [9, 8, 7, 6]);
+  });
+
+  test('decode gives null for a missing, empty or damaged value', () {
+    expect(ReceiptThumbnail.decode(null), isNull);
+    expect(ReceiptThumbnail.decode(''), isNull);
+    expect(ReceiptThumbnail.decode('   '), isNull);
+    expect(ReceiptThumbnail.decode('not base64 at all'), isNull);
+  });
 }

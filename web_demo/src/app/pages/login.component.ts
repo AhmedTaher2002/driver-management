@@ -50,6 +50,11 @@ import { StoreService } from '../data/store.service';
               <span class="server-state">{{ server.message() }}</span>
             }
           </div>
+        } @else if (server.configState() === 'failed') {
+          <div class="setup-hint">
+            <i class="fa-solid fa-plug-circle-xmark"></i>
+            <span>مش قادر أوصل للسيرفر — اتأكد من النت وجرّب تحدّث الصفحة.</span>
+          </div>
         } @else {
           <div class="setup-hint">
             <i class="fa-solid fa-circle-info"></i>
@@ -103,6 +108,14 @@ export class LoginComponent {
   async submit(): Promise<void> {
     this.error.set('');
 
+    // ممكن الصفحة تتفتح قبل ما config.json يوصل (نت بطيء أو أول زيارة). بنستناه
+    // هنا بدل ما ندخل نسخة العرض المحلية ونقول «كلمة المرور غلط» على حساب حقيقي.
+    if (!this.server.apiBase()) {
+      this.busy.set(true);
+      await this.server.loadConfig();
+      this.busy.set(false);
+    }
+
     // لو فيه سيرفر متسجل، الدخول بيتحقق منه هو - الرقم أو الإيميل زي ما هما.
     if (this.server.apiBase()) {
       this.busy.set(true);
@@ -114,6 +127,11 @@ export class LoginComponent {
       }
       this.store.enterFromServer('super');
       void this.router.navigate([this.store.homeFor(this.store.role())]);
+      return;
+    }
+
+    if (this.server.configState() === 'failed') {
+      this.error.set('مش قادر أوصل للسيرفر — اتأكد من النت وجرّب تحدّث الصفحة.');
       return;
     }
 

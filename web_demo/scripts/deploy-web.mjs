@@ -104,7 +104,16 @@ async function main() {
   step('publish');
   const output = execFileSync(
     WRANGLER,
-    ['pages', 'deploy', DIST, '--project-name', PROJECT, '--branch', 'main', '--commit-dirty=true'],
+    [
+      'pages',
+      'deploy',
+      DIST,
+      '--project-name',
+      PROJECT,
+      '--branch',
+      'main',
+      '--commit-dirty=true',
+    ],
     { cwd: APP, encoding: 'utf8' },
   );
   const url = /https:\/\/[a-z0-9]+\.driver-management\.pages\.dev/.exec(output);
@@ -121,10 +130,43 @@ async function main() {
       headers: { 'cache-control': 'no-cache' },
     });
     const size = Number(response.headers.get('content-length') ?? 0);
-    const bytes = response.ok ? (await response.arrayBuffer()).byteLength : 0;
-    const ok = response.status === 200 && bytes > 0;
-    console.log(`  ${ok ? 'ok  ' : 'MISS'} ${path} -> ${response.status} ${bytes || size} bytes`);
-    if (!ok) problems.push(`${path} answered ${response.status} with ${bytes} bytes`);
+    const body = response.ok ? await response.text() : '';
+    const bytes = body.length;
+    // _redirects sends anything unknown to index.html with a 200, so a missing
+    // script comes back as a page of HTML: bytes, but not the script.
+    const looksLikeHtml = /^\s*<!doctype html/i.test(body) || /^\s*<html/i.test(body);
+    const ok = response.status === 200 && bytes > 0 && !looksLikeHtml;
+    console.log(
+      `  ${ok ? 'ok  ' : 'MISS'} ${path} -> ${response.status} ${bytes || size} bytes${looksLikeHtml ? ' (HTML, not the asset)' : ''}`,
+    );
+    if (!ok) {
+      problems.push(
+        looksLikeHtml
+          ? `${path} answered with index.html instead of the file`
+          : `${path} answered ${response.status} with ${bytes} bytes`,
+      );
+    }
+  }
+
+  step('check what the phone is allowed to cache');
+  const indexHeaders = await fetch(`${SITE}/`, { headers: { 'cache-control': 'no-cache' } });
+  const indexCache = String(indexHeaders.headers.get('cache-control') ?? '');
+  const indexNoStore = /no-store/i.test(indexCache);
+  console.log(`  ${indexNoStore ? 'ok  ' : 'FAIL'} index.html -> cache-control: ${indexCache || '(none)'}`);
+  if (!indexNoStore) {
+    problems.push(
+      `index.html is cacheable (cache-control: ${indexCache || 'none'}); a phone could keep an old bundle and never see this deploy`,
+    );
+  }
+  for (const path of liveAssets.filter((asset) => /\.(?:js|css)$/.test(asset))) {
+    const response = await fetch(`${SITE}${path}`, { headers: { 'cache-control': 'no-cache' } });
+    const cache = String(response.headers.get('cache-control') ?? '');
+    const immutable =
+      /immutable/i.test(cache) && /max-age=\d{5,}/i.test(cache) && !/no-store/i.test(cache);
+    console.log(`  ${immutable ? 'ok  ' : 'WARN'} ${path} -> cache-control: ${cache || '(none)'}`);
+    if (!immutable) {
+      problems.push(`${path} is not served as an immutable hashed file (cache-control: ${cache || 'none'})`);
+    }
   }
 
   const config = JSON.parse(readFileSync(join(DIST, 'config.json'), 'utf8'));

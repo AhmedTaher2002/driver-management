@@ -27,6 +27,20 @@ class ReceiptThumbnail {
   /// JPEG qualities tried in order until the result fits [maxBytes].
   static const List<int> qualities = [82, 72, 62, 52, 42, 34];
 
+  /// The bytes behind a stored thumbnail, or null when the value is empty or is
+  /// not valid base64. A row that came back damaged shows no picture instead of
+  /// throwing inside a list.
+  static Uint8List? decode(String? base64Thumbnail) {
+    final text = base64Thumbnail?.trim();
+    if (text == null || text.isEmpty) return null;
+    try {
+      final bytes = base64Decode(text);
+      return bytes.isEmpty ? null : bytes;
+    } on FormatException {
+      return null;
+    }
+  }
+
   /// Returns the base64 thumbnail, or null when [bytes] is not a decodable
   /// image. A broken pick must never stop the expense from being saved.
   static Future<String?> fromBytes(Uint8List bytes) async {

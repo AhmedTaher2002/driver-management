@@ -1,0 +1,9 @@
+# The hashed files can never change without their name changing, so a phone may
+# keep them for good. The document itself is marked no-store in
+# functions/_middleware.js: Cloudflare Pages serves the site root from its own
+# asset path, where these rules do not reach.
+/*.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/*.css
+  Cache-Control: public, max-age=31536000, immutable
