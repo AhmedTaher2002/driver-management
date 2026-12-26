@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Driver Management">
+  <path d="M112 0H400A112 112 0 0 1 512 112V400L400 512H112A112 112 0 0 1 0 400V112A112 112 0 0 1 112 0Z" fill="#1D4ED8"/>
+  <path d="M136 400c0-96 100-58 116-130 9-36 14-56 46-78" fill="none" stroke="#FFFFFF" stroke-width="44" stroke-linecap="round"/>
+  <circle cx="136" cy="400" r="34" fill="#FFFFFF"/>
+  <path d="M348 246c0 0-54-56-54-88a54 54 0 1 1 108 0c0 32-54 88-54 88z" fill="#FFFFFF"/>
+  <circle cx="348" cy="158" r="19" fill="#1D4ED8"/>
+</svg>
