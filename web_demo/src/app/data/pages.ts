@@ -1,17 +1,17 @@
 import { Type } from '@angular/core';
 import { UserRole } from './models';
 import { Capability, ROLE_PERMISSIONS } from './permissions';
-import { DashboardComponent } from '../pages/dashboard.component';
+import { ServerDashboardComponent } from '../pages/server-dashboard.component';
 import { OwnersComponent } from '../pages/owners.component';
 import { VehiclesComponent } from '../pages/vehicles.component';
 import { VehicleDetailComponent } from '../pages/vehicle-detail.component';
 import { DriversComponent } from '../pages/drivers.component';
 import { ServerTripsComponent } from '../pages/server-trips.component';
 import { ServerExpensesComponent } from '../pages/server-expenses.component';
-import { AccountsComponent } from '../pages/accounts.component';
-import { DriverStatementComponent } from '../pages/driver-statement.component';
-import { VehicleIncomeComponent } from '../pages/vehicle-income.component';
-import { ReportsComponent } from '../pages/reports.component';
+import { ServerAccountsComponent } from '../pages/server-accounts.component';
+import { ServerStatementComponent } from '../pages/server-statement.component';
+import { ServerVehicleIncomeComponent } from '../pages/server-vehicle-income.component';
+import { ServerReportsComponent } from '../pages/server-reports.component';
 import { TrackingComponent } from '../pages/tracking.component';
 import { SyncComponent } from '../pages/sync.component';
 import { SettingsComponent } from '../pages/settings.component';
@@ -38,17 +38,17 @@ export interface PageDef {
 
 /** سجل الصفحات: القايمة والمسارات والصلاحيات من مكان واحد. */
 export const PAGES: PageDef[] = [
-  { path: 'dashboard', label: 'لوحة التحكم', icon: 'fa-solid fa-chart-pie', capability: 'vehicles.view', capabilities: ['admin.view', 'vehicles.view'], component: DashboardComponent, inNav: true },
+  { path: 'dashboard', label: 'لوحة التحكم', icon: 'fa-solid fa-chart-pie', capability: 'vehicles.view', capabilities: ['admin.view', 'vehicles.view'], component: ServerDashboardComponent, inNav: true },
   { path: 'owners', label: 'الملاك', icon: 'fa-solid fa-building-user', capability: 'owners.manage', component: OwnersComponent, inNav: true },
   { path: 'vehicles', label: 'العربيات', labelByRole: { owner: 'عربياتي' }, icon: 'fa-solid fa-truck', capability: 'vehicles.view', component: VehiclesComponent, inNav: true },
   { path: 'vehicles/:id', label: 'تفاصيل العربية', icon: 'fa-solid fa-circle-info', capability: 'vehicles.details', component: VehicleDetailComponent, inNav: false },
   { path: 'drivers', label: 'السواقين', labelByRole: { owner: 'سواقيني' }, icon: 'fa-solid fa-users', capability: 'drivers.view', component: DriversComponent, inNav: true },
   { path: 'trips', label: 'الرحلات', icon: 'fa-solid fa-route', capability: 'trips.view', component: ServerTripsComponent, inNav: true },
   { path: 'expenses', label: 'المصاريف', icon: 'fa-solid fa-receipt', capability: 'expenses.view', component: ServerExpensesComponent, inNav: true },
-  { path: 'accounts', label: 'الحسابات', icon: 'fa-solid fa-wallet', capability: 'accounts.view', component: AccountsComponent, inNav: true },
-  { path: 'driver-statement', label: 'كشف حساب السواق', icon: 'fa-solid fa-file-invoice-dollar', capability: 'accounts.view', component: DriverStatementComponent, inNav: true },
-  { path: 'vehicle-income', label: 'صافي دخل العربية', icon: 'fa-solid fa-coins', capability: 'accounts.view', component: VehicleIncomeComponent, inNav: true },
-  { path: 'reports', label: 'التقارير', icon: 'fa-solid fa-chart-column', capability: 'reports.view', component: ReportsComponent, inNav: true },
+  { path: 'accounts', label: 'الحسابات', icon: 'fa-solid fa-wallet', capability: 'accounts.view', component: ServerAccountsComponent, inNav: true },
+  { path: 'driver-statement', label: 'كشف حساب السواق', icon: 'fa-solid fa-file-invoice-dollar', capability: 'accounts.view', component: ServerStatementComponent, inNav: true },
+  { path: 'vehicle-income', label: 'صافي دخل العربية', icon: 'fa-solid fa-coins', capability: 'accounts.view', component: ServerVehicleIncomeComponent, inNav: true },
+  { path: 'reports', label: 'التقارير', icon: 'fa-solid fa-chart-column', capability: 'reports.view', component: ServerReportsComponent, inNav: true },
   { path: 'tracking', label: 'أجهزة التتبع', icon: 'fa-solid fa-satellite-dish', capability: 'tracking.view', component: TrackingComponent, inNav: true },
   { path: 'sync', label: 'مركز المزامنة', icon: 'fa-solid fa-arrows-rotate', capability: 'sync.view', component: SyncComponent, inNav: true },
   { path: 'settings', label: 'الإعدادات', icon: 'fa-solid fa-gear', capability: 'settings.view', component: SettingsComponent, inNav: true },
