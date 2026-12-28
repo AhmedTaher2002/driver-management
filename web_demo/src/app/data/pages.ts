@@ -6,8 +6,8 @@ import { OwnersComponent } from '../pages/owners.component';
 import { VehiclesComponent } from '../pages/vehicles.component';
 import { VehicleDetailComponent } from '../pages/vehicle-detail.component';
 import { DriversComponent } from '../pages/drivers.component';
-import { TripsComponent } from '../pages/trips.component';
-import { ExpensesComponent } from '../pages/expenses.component';
+import { ServerTripsComponent } from '../pages/server-trips.component';
+import { ServerExpensesComponent } from '../pages/server-expenses.component';
 import { AccountsComponent } from '../pages/accounts.component';
 import { DriverStatementComponent } from '../pages/driver-statement.component';
 import { VehicleIncomeComponent } from '../pages/vehicle-income.component';
@@ -43,8 +43,8 @@ export const PAGES: PageDef[] = [
   { path: 'vehicles', label: 'العربيات', labelByRole: { owner: 'عربياتي' }, icon: 'fa-solid fa-truck', capability: 'vehicles.view', component: VehiclesComponent, inNav: true },
   { path: 'vehicles/:id', label: 'تفاصيل العربية', icon: 'fa-solid fa-circle-info', capability: 'vehicles.details', component: VehicleDetailComponent, inNav: false },
   { path: 'drivers', label: 'السواقين', labelByRole: { owner: 'سواقيني' }, icon: 'fa-solid fa-users', capability: 'drivers.view', component: DriversComponent, inNav: true },
-  { path: 'trips', label: 'الرحلات', icon: 'fa-solid fa-route', capability: 'trips.view', component: TripsComponent, inNav: true },
-  { path: 'expenses', label: 'المصاريف', icon: 'fa-solid fa-receipt', capability: 'expenses.view', component: ExpensesComponent, inNav: true },
+  { path: 'trips', label: 'الرحلات', icon: 'fa-solid fa-route', capability: 'trips.view', component: ServerTripsComponent, inNav: true },
+  { path: 'expenses', label: 'المصاريف', icon: 'fa-solid fa-receipt', capability: 'expenses.view', component: ServerExpensesComponent, inNav: true },
   { path: 'accounts', label: 'الحسابات', icon: 'fa-solid fa-wallet', capability: 'accounts.view', component: AccountsComponent, inNav: true },
   { path: 'driver-statement', label: 'كشف حساب السواق', icon: 'fa-solid fa-file-invoice-dollar', capability: 'accounts.view', component: DriverStatementComponent, inNav: true },
   { path: 'vehicle-income', label: 'صافي دخل العربية', icon: 'fa-solid fa-coins', capability: 'accounts.view', component: VehicleIncomeComponent, inNav: true },

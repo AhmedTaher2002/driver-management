@@ -291,3 +291,11 @@ mat-sidenav .side-inner { flex: 1 1 auto; }
   .hero { padding: 18px; }
   .hero-title { font-size: 19px; }
 }
+
+/* شرائح الحالة: لون واحد لكل حالة، ونفس الشكل في الرحلات والمصاريف. */
+.chip { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.chip.ok { background: #E7F6EC; color: #1C6B35; }
+.chip.bad { background: #FDECEC; color: #8A1F1F; }
+.chip.wait { background: #FFF4E0; color: #8A5A00; }
+.chip.off { background: var(--soft-2); color: var(--muted); }
+.ltr { direction: ltr; unicode-bidi: embed; }
