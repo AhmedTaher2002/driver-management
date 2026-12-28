@@ -127,7 +127,7 @@ const STATUS_LABEL: Record<string, string> = {
           @for (expense of visible(); track expense.id) {
             <div class="expense-row">
               <div>
-                <div class="expense-title">{{ categoryLabel(expense.category) }} · {{ money(expense.amountMinor) }}</div>
+                <div class="expense-title">{{ categoryLabel(expense.category) }} · <span class="money">{{ money(expense.amountMinor) }}</span></div>
                 <div class="muted">{{ expense.description || 'بدون وصف' }} · {{ driverName(expense.driverId) }}</div>
                 @if (expense.rejectionReason) {
                   <div class="reason">سبب الرفض: {{ expense.rejectionReason }}</div>

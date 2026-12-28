@@ -299,3 +299,6 @@ mat-sidenav .side-inner { flex: 1 1 auto; }
 .chip.wait { background: #FFF4E0; color: #8A5A00; }
 .chip.off { background: var(--soft-2); color: var(--muted); }
 .ltr { direction: ltr; unicode-bidi: embed; }
+
+/* الأرقام والمبالغ: لاتينية الاتجاه جوه سطر عربي، عشان ما تتقلبش. */
+.money { direction: ltr; unicode-bidi: isolate; display: inline-block; }

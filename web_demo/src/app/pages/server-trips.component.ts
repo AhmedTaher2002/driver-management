@@ -122,9 +122,9 @@ const STATUS_LABEL: Record<string, string> = {
                 <div class="muted">{{ trip.from || '—' }} ← {{ trip.to || '—' }} · {{ driverName(trip.driverId) }}</div>
               </div>
               <div class="muted ltr">{{ dateOf(trip.startTime) }}</div>
-              <div>{{ money(trip.priceMinor) }}</div>
+              <div class="money">{{ money(trip.priceMinor) }}</div>
               <div class="muted">
-                @if (trip.commissionMinor !== null) { عمولة {{ money(trip.commissionMinor) }} } @else { — }
+                @if (trip.commissionMinor !== null) { عمولة <span class="money">{{ money(trip.commissionMinor) }}</span> } @else { — }
               </div>
               <span [class]="statusClass(trip.status)">{{ statusLabel(trip.status) }}</span>
               <div class="actions">
@@ -154,7 +154,7 @@ const STATUS_LABEL: Record<string, string> = {
       .form-row mat-form-field { flex: 1 1 140px; }
       .trip-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto auto; gap: 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--soft-2); font-size: 13px; }
       .trip-row:last-child { border-bottom: none; }
-      .trip-num { font-weight: 600; }
+      .trip-num { font-weight: 600; direction: ltr; unicode-bidi: isolate; text-align: right; }
       .actions { display: flex; gap: 6px; }
       .alert { margin: 0 16px 12px; padding: 10px 12px; border-radius: 8px; font-size: 13px; }
       .alert.err { background: #fdecec; color: #8a1f1f; }

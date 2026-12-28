@@ -21,7 +21,11 @@ interface NavItem {
   standalone: true,
   imports: [RouterOutlet, RouterLink, MatToolbarModule, MatButtonModule, MatSidenavModule],
   template: `
-    <div class="banner">نسخة عرض للواجهة — بيانات تجريبية ثابتة، مفيش سيرفر ومفيش بيانات حقيقية</div>
+    @if (server.token()) {
+      <div class="banner live">متصل بالسيرفر: {{ server.apiBase() }}</div>
+    } @else {
+      <div class="banner">مش داخل على السيرفر — الصفحات اللي محتاجة بيانات بتطلب تسجيل الدخول.</div>
+    }
     <mat-sidenav-container class="app-frame" [hasBackdrop]="isHandset()">
       <mat-sidenav
         class="side"
