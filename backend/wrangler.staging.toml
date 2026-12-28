@@ -1,0 +1,32 @@
+name = "driver-management-staging"
+main = "src/index.js"
+compatibility_date = "2025-11-01"
+
+# D1 (SQLite). Local development and the tests never need this id; the deployed
+# Worker does. The id comes from the dashboard when the database is created, and
+# it is the only value here that has to be copied by hand.
+[[d1_databases]]
+binding = "DB"
+database_name = "fleet-staging"
+database_id = "9292eb97-6f3d-4c13-aff1-3057f3859da4"
+migrations_dir = "migrations"
+
+# Photos. Optional on purpose: the account may not have R2 enabled yet, and a
+# binding to a bucket that does not exist fails the deploy. With this commented
+# out the Worker deploys and the phone sends a small thumbnail inside each
+# expense instead. Uncomment after the bucket exists and R2 is enabled.
+# [[r2_buckets]]
+# binding = "BUCKET"
+# bucket_name = "fleet-attachments"
+
+[vars]
+SESSION_TTL_HOURS = "720"
+PBKDF2_ITERATIONS = "100000"
+
+# Where the setup page sends a person once the account exists: the web login.
+WEB_URL = "https://driver-management.pages.dev/"
+
+# Days after upload before R2 deletes a photo. Empty means no rule has been set
+# yet. It is a deployment decision: put the same number in the bucket's lifecycle
+# rule with `npm run photos:retention <days>`.
+PHOTO_RETENTION_DAYS = ""

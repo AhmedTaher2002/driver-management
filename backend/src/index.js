@@ -42,6 +42,12 @@ import {
 import { canReadAudit } from './scope.js';
 import { downloadAttachment, uploadAttachment } from './attachments.js';
 import {
+  assignVehicleDriver,
+  downloadVehiclePhoto,
+  listVehiclePhotos,
+  uploadVehiclePhoto,
+} from './media.js';
+import {
   createAccount,
   createDriver,
   createOwner,
@@ -161,8 +167,29 @@ async function route(env, request) {
     )(env, request);
   }
 
+  const photosMatch = /^\/api\/vehicles\/([^/]+)\/photos$/.exec(path);
+  if (photosMatch) {
+    return authenticated(async (env2, request2, account) =>
+      request2.method === 'POST'
+        ? uploadVehiclePhoto(env2, account, request2, photosMatch[1])
+        : listVehiclePhotos(env2, account, photosMatch[1]),
+    )(env, request);
+  }
+
+  const vehiclePhotoMatch = /^\/api\/vehicle-photos\/([^/]+)\/content$/.exec(path);
+  if (vehiclePhotoMatch) {
+    return authenticated(async (env2, _request, account) =>
+      downloadVehiclePhoto(env2, account, vehiclePhotoMatch[1]),
+    )(env, request);
+  }
+
   const vehicleMatch = /^\/api\/vehicles\/([^/]+)$/.exec(path);
   if (vehicleMatch) {
+    if (request.method === 'PATCH') {
+      return authenticated(async (env2, request2, account) =>
+        assignVehicleDriver(env2, account, request2, vehicleMatch[1]),
+      )(env, request);
+    }
     return authenticated(async (env2, _request, account) => {
       const vehicle = await getVehicle(env2, account, vehicleMatch[1]);
       if (!vehicle) return fail(404, 'not_found', 'No such car.');
