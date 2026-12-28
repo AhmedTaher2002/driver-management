@@ -302,12 +302,15 @@ export class ServerTripsComponent {
     return this.drivers().find((driver) => driver.id === id)?.name ?? 'سواق';
   }
 
+  /** الأرقام بأرقام لاتينية: الأرقام العربية بتتقلب جوه سطر عربي. */
   money(minor: number): string {
-    return `${(minor / 100).toLocaleString('ar-EG', { maximumFractionDigits: 2 })} ج.م`;
+    return `${(minor / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })} ج.م`;
   }
 
   dateOf(ms: number): string {
-    return new Date(ms).toLocaleDateString('ar-EG', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const d = new Date(ms);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
   }
 
   statusLabel(status: string): string {
