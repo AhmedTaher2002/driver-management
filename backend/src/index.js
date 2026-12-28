@@ -25,6 +25,7 @@ import {
 } from './auth.js';
 import { fail, json, optionalString, readJson, toMillis } from './http.js';
 import { writeAudit } from './repos.js';
+import { reviewExpense, reviewTrip } from './review.js';
 import {
   getDriver,
   getDriverLedger,
@@ -270,6 +271,13 @@ async function route(env, request) {
     })(env, request);
   }
 
+  const tripReviewMatch = /^\/api\/trips\/([^/]+)\/review$/.exec(path);
+  if (tripReviewMatch && request.method === 'POST') {
+    return authenticated(async (env2, request2, account) =>
+      reviewTrip(env2, account, tripReviewMatch[1], request2),
+    )(env, request);
+  }
+
   if (path === '/api/expenses') {
     return authenticated(async (env2, request2, account) => {
       const params = query(request2);
@@ -283,6 +291,13 @@ async function route(env, request) {
       });
       return json({ expenses });
     })(env, request);
+  }
+
+  const expenseReviewMatch = /^\/api\/expenses\/([^/]+)\/review$/.exec(path);
+  if (expenseReviewMatch && request.method === 'POST') {
+    return authenticated(async (env2, request2, account) =>
+      reviewExpense(env2, account, expenseReviewMatch[1], request2),
+    )(env, request);
   }
 
   if (path === '/api/attachments' && request.method === 'POST') {
