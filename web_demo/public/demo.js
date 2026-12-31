@@ -1,7 +1,7 @@
 (function () {
-  // The web demo runs against its own Worker API, so the demo entry does the same
-  // sign-in the login screen does: POST /api/auth/login, then keep the session
-  // exactly where the app keeps it. Nothing is faked locally.
+  // The demo entry asks the server for a session: POST /api/auth/demo-session signs in
+  // the demo account named in the Worker's secrets and returns a token, so no password
+  // is carried in this file or anywhere else the browser downloads.
   //
   // Two ways in, both on the demo company's own data:
   //   /demo            the super admin (the top role: owners and their limits)
@@ -12,10 +12,7 @@
   // itself), because the workers.dev hostname is unreachable on some mobile
   // networks. If that proxy is not there, it falls back to the address in
   // config.json.
-  var ACCOUNTS = {
-    super: { identifier: 'demo@fleet.eg', password: 'Demo#Fleet#2026', role: 'super' },
-    owner: { identifier: 'nile.admin', password: 'Demo#Nile#2026', role: 'owner' }
-  };
+  var DEMO_SESSION = '/api/auth/demo-session';
   var DEST = '/dashboard';
 
   function fail(msg) {
@@ -56,10 +53,7 @@
   }
 
   async function signIn(base) {
-    var res = await post(base + '/api/auth/login', {
-      identifier: ACCOUNTS[want].identifier,
-      password: ACCOUNTS[want].password
-    });
+    var res = await post(base + DEMO_SESSION + '?as=' + encodeURIComponent(want), {});
     var text = await res.text();
     if (!res.ok) throw new Error('دخول: HTTP ' + res.status + ' — ' + text.replace(/\s+/g, ' ').slice(0, 80));
     return readJson(text, 'دخول');

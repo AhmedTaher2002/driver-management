@@ -102,6 +102,35 @@ async function handleLogin(env, request) {
   });
 }
 
+/** Signs in the configured demo account for the public demo entry. Off unless both the
+ *  username and the password for the requested role are set as Worker secrets. */
+async function handleDemoSession(env, request) {
+  const want = new URL(request.url).searchParams.get('as') === 'owner' ? 'OWNER' : 'SUPER';
+  const identifier = normalizeIdentifier(env[`DEMO_${want}_USER`]);
+  const password = typeof env[`DEMO_${want}_PASSWORD`] === 'string' ? env[`DEMO_${want}_PASSWORD`] : '';
+  if (!identifier || !password) {
+    return fail(404, 'demo_unavailable', 'No demo account is configured.');
+  }
+  const account = await findAccountByIdentifier(env, identifier);
+  if (!account || !(await verifyPassword(password, account))) {
+    return fail(503, 'demo_unavailable', 'The demo account is unavailable.');
+  }
+  const session = await createSession(env, account, request.headers.get('user-agent'));
+  await writeAudit(env, {
+    id: `aud_${crypto.randomUUID()}`,
+    ownerId: account.owner_id,
+    actorAccountId: account.id,
+    action: 'auth.demo_session',
+    entityType: 'account',
+    entityId: account.id,
+  });
+  return json({
+    token: session.token,
+    expiresAt: session.expiresAt,
+    account: publicAccount(account),
+  });
+}
+
 /** Wraps a handler that needs a signed-in account. */
 function authenticated(handler) {
   return async (env, request) => {
@@ -141,6 +170,13 @@ async function route(env, request) {
 
   if (path === '/api/auth/login' && request.method === 'POST') {
     return handleLogin(env, request);
+  }
+
+  // The public demo entry: the demo accounts' passwords live in Worker secrets
+  // (DEMO_SUPER_USER / DEMO_SUPER_PASSWORD and DEMO_OWNER_USER / DEMO_OWNER_PASSWORD),
+  // so the page that calls this carries no credential. ?as=owner picks the owner demo.
+  if (path === '/api/auth/demo-session' && request.method === 'POST') {
+    return handleDemoSession(env, request);
   }
 
   if (path === '/api/auth/logout' && request.method === 'POST') {
